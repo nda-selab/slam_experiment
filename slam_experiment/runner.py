@@ -1,6 +1,8 @@
 import csv
 import os
+import shlex
 import shutil
+import subprocess
 import time
 from datetime import datetime
 from pathlib import Path
@@ -22,11 +24,16 @@ class ExperimentRunner:
         )
         self.max_failures = int(exp.get("max_failures", 0))
         self.poll_interval = float(exp.get("poll_interval_s", 0.5))
-        self.startup_delay = float(exp.get("slam_startup_delay_s", 5.0))
+        self.sensor_delay = float(exp.get("sensor_startup_delay_s", 1.0))
+        self.slam_delay = float(exp.get("slam_startup_delay_s", 5.0))
         self.logger_delay = float(exp.get("logger_startup_delay_s", 1.0))
 
         max_bag_duration = exp.get("max_bag_duration_s")
         self.max_bag_duration = None if max_bag_duration is None else float(max_bag_duration)
+
+        ros_cfg = config.get("ros", {})
+        self.use_sim_time = bool(ros_cfg.get("use_sim_time", False))
+        self.setup_scripts = [expand_arg(path) for path in ros_cfg.get("setup_scripts", [])]
 
         name = exp.get("name", "experiment")
         result_root = Path(expand_arg(exp.get("result_root", "./results"))).resolve()
@@ -34,6 +41,8 @@ class ExperimentRunner:
         self.session_dir = result_root / name / session_name
         self.session_dir.mkdir(parents=True, exist_ok=True)
         self.summary_path = self.session_dir / "summary.csv"
+
+        self.ros_env = self._build_ros_env()
 
     def run(self):
         success_count = 0
@@ -68,6 +77,7 @@ class ExperimentRunner:
             "target_success_index": target_success_index,
         }
 
+        sensor_cmd = self._get_optional_command("sensor", variables)
         slam_cmd = expand_command(self.config["slam"]["command"], variables)
         logger_cmd = expand_command(self.config["logger"]["command"], variables)
         bag_cmd = expand_command(self.config["bag"]["command"], variables)
@@ -76,16 +86,33 @@ class ExperimentRunner:
             "attempt": attempt,
             "target_success_index": target_success_index,
             "started_at": datetime.now().isoformat(timespec="seconds"),
-            "commands": {"slam": slam_cmd, "logger": logger_cmd, "bag": bag_cmd},
+            "ros": {
+                "use_sim_time": self.use_sim_time,
+                "setup_scripts": self.setup_scripts,
+            },
+            "commands": {
+                "sensor": sensor_cmd,
+                "slam": slam_cmd,
+                "logger": logger_cmd,
+                "bag": bag_cmd,
+            },
             "config_file": self.config["_config_path"],
         }
         self._write_yaml(trial_dir / "metadata.yaml", metadata)
 
         if self.dry_run:
             print(f"[DRY RUN] attempt={attempt}")
+            for i, setup_script in enumerate(self.setup_scripts):
+                suffix = "" if i == 0 else " --extend"
+                print(f"  SOURCE: {setup_script}{suffix}")
+
+            print("  ROS   :", f"/use_sim_time={str(self.use_sim_time).lower()}")
+            if sensor_cmd:
+                print("  SENSOR:", " ".join(sensor_cmd))
             print("  SLAM  :", " ".join(slam_cmd))
             print("  LOGGER:", " ".join(logger_cmd))
             print("  BAG   :", " ".join(bag_cmd))
+
             metadata.update(
                 status="success",
                 reason="dry_run",
@@ -96,10 +123,16 @@ class ExperimentRunner:
             self._write_yaml(trial_dir / "metadata.yaml", metadata)
             return metadata
 
-        env = os.environ.copy()
+        env = self.ros_env.copy()
         env["SLAM_EXPERIMENT_TRIAL_DIR"] = str(trial_dir)
         env["SLAM_EXPERIMENT_ATTEMPT"] = str(attempt)
 
+        roscore = None
+        sensor = (
+            ManagedProcess("sensor", sensor_cmd, trial_dir / "sensor.log", env=env)
+            if sensor_cmd
+            else None
+        )
         slam = ManagedProcess("slam", slam_cmd, trial_dir / "slam.log", env=env)
         logger = ManagedProcess("logger", logger_cmd, trial_dir / "logger.log", env=env)
         bag = ManagedProcess("bag", bag_cmd, trial_dir / "rosbag.log", env=env)
@@ -110,41 +143,59 @@ class ExperimentRunner:
         start_epoch = time.time()
 
         try:
+            roscore = self._ensure_ros_master(env, trial_dir)
+            self._set_use_sim_time(env)
+
+            if sensor is not None:
+                sensor.start()
+                if not self._wait_startup(sensor, self.sensor_delay):
+                    reason = "sensor_exited_during_startup"
+                    raise RuntimeError(reason)
+
             slam.start()
-            if not self._wait_startup(slam, self.startup_delay):
+            if not self._wait_startup(slam, self.slam_delay):
                 reason = "slam_exited_during_startup"
-            else:
-                logger.start()
-                if not self._wait_startup(logger, self.logger_delay):
-                    reason = "logger_exited_during_startup"
-                else:
-                    bag.start()
-                    bag_started = time.monotonic()
+                raise RuntimeError(reason)
 
-                    while True:
-                        if not slam.is_running():
-                            reason = "slam_exited"
-                            break
+            logger.start()
+            if not self._wait_startup(logger, self.logger_delay):
+                reason = "logger_exited_during_startup"
+                raise RuntimeError(reason)
 
-                        if not logger.is_running():
-                            reason = "logger_exited"
-                            break
+            bag.start()
+            bag_started = time.monotonic()
 
-                        if not bag.is_running():
-                            if bag.returncode == 0:
-                                status = "success"
-                                reason = "rosbag_finished"
-                            else:
-                                reason = f"rosbag_exit_code_{bag.returncode}"
-                            break
+            while True:
+                if sensor is not None and not sensor.is_running():
+                    reason = "sensor_exited"
+                    break
 
-                        if self.max_bag_duration is not None:
-                            if time.monotonic() - bag_started > self.max_bag_duration:
-                                reason = "rosbag_timeout"
-                                break
+                if not slam.is_running():
+                    reason = "slam_exited"
+                    break
 
-                        time.sleep(self.poll_interval)
+                if not logger.is_running():
+                    reason = "logger_exited"
+                    break
 
+                if not bag.is_running():
+                    if bag.returncode == 0:
+                        status = "success"
+                        reason = "rosbag_finished"
+                    else:
+                        reason = f"rosbag_exit_code_{bag.returncode}"
+                    break
+
+                if self.max_bag_duration is not None:
+                    if time.monotonic() - bag_started > self.max_bag_duration:
+                        reason = "rosbag_timeout"
+                        break
+
+                time.sleep(self.poll_interval)
+
+        except RuntimeError as exc:
+            if reason == "unknown":
+                reason = f"exception:{type(exc).__name__}:{exc}"
         except Exception as exc:
             reason = f"exception:{type(exc).__name__}:{exc}"
 
@@ -152,6 +203,13 @@ class ExperimentRunner:
             bag.stop()
             logger.stop()
             slam.stop()
+
+            if sensor is not None:
+                sensor.stop()
+
+            if roscore is not None:
+                roscore.stop()
+
             self._collect_logger_outputs(trial_dir, start_epoch)
 
         metadata.update(
@@ -160,9 +218,11 @@ class ExperimentRunner:
             ended_at=datetime.now().isoformat(timespec="seconds"),
             duration_s=round(time.monotonic() - start_monotonic, 3),
             return_codes={
+                "sensor": None if sensor is None else sensor.returncode,
                 "slam": slam.returncode,
                 "logger": logger.returncode,
                 "bag": bag.returncode,
+                "roscore": None if roscore is None else roscore.returncode,
             },
             trial_dir=str(trial_dir),
         )
@@ -170,12 +230,116 @@ class ExperimentRunner:
         print(f"[attempt {attempt:03d}] {status}: {reason}")
         return metadata
 
+    def _get_optional_command(self, section, variables):
+        section_cfg = self.config.get(section)
+        if not section_cfg or not section_cfg.get("command"):
+            return None
+        return expand_command(section_cfg["command"], variables)
+
+    def _build_ros_env(self):
+        env = os.environ.copy()
+        if not self.setup_scripts:
+            return env
+
+        missing = [path for path in self.setup_scripts if not Path(path).is_file()]
+        if missing:
+            raise FileNotFoundError(f"ROS setup script not found: {', '.join(missing)}")
+
+        source_commands = []
+        for i, setup_script in enumerate(self.setup_scripts):
+            command = f"source {shlex.quote(setup_script)}"
+            if i > 0:
+                command += " --extend"
+            source_commands.append(command)
+
+        shell_command = f"set -e && {' && '.join(source_commands)} && env -0"
+
+        result = subprocess.run(
+            ["bash", "-c", shell_command],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+
+        if result.returncode != 0:
+            stderr = result.stderr.decode(errors="replace").strip()
+            raise RuntimeError(f"Failed to source ROS setup scripts: {stderr}")
+
+        sourced_env = {}
+        for item in result.stdout.split(b"\0"):
+            if not item or b"=" not in item:
+                continue
+
+            key, value = item.split(b"=", 1)
+            sourced_env[key.decode()] = value.decode(errors="surrogateescape")
+
+        return sourced_env
+
+    def _ensure_ros_master(self, env, trial_dir):
+        if self._ros_master_available(env):
+            return None
+
+        roscore = ManagedProcess(
+            "roscore",
+            ["roscore"],
+            trial_dir / "roscore.log",
+            env=env,
+        )
+        roscore.start()
+
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline:
+            if not roscore.is_running():
+                raise RuntimeError("roscore exited during startup")
+
+            if self._ros_master_available(env):
+                return roscore
+
+            time.sleep(0.2)
+
+        roscore.stop()
+        raise RuntimeError("ROS master did not become available within 10 seconds")
+
+    @staticmethod
+    def _ros_master_available(env):
+        try:
+            result = subprocess.run(
+                ["rosparam", "list"],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=2.0,
+                check=False,
+            )
+            return result.returncode == 0
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            return False
+
+    def _set_use_sim_time(self, env):
+        value = "true" if self.use_sim_time else "false"
+
+        result = subprocess.run(
+            ["rosparam", "set", "/use_sim_time", value],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=5.0,
+            check=False,
+        )
+
+        if result.returncode != 0:
+            message = result.stderr.strip() or result.stdout.strip()
+            raise RuntimeError(f"Failed to set /use_sim_time: {message}")
+
     def _wait_startup(self, process, delay):
         deadline = time.monotonic() + delay
+
         while time.monotonic() < deadline:
             if not process.is_running():
                 return False
             time.sleep(min(0.2, max(0.0, deadline - time.monotonic())))
+
         return process.is_running()
 
     def _collect_logger_outputs(self, trial_dir, since_epoch):
@@ -215,8 +379,10 @@ class ExperimentRunner:
 
         with self.summary_path.open("a", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=columns)
+
             if write_header:
                 writer.writeheader()
+
             writer.writerow({key: result.get(key) for key in columns})
 
     @staticmethod

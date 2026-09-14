@@ -4,6 +4,7 @@ experiment:
   required_successes: 10
   max_failures: 5
   poll_interval_s: 0.5
+  sensor_startup_delay_s: 5.0
   slam_startup_delay_s: 5.0
   logger_startup_delay_s: 5.0
   max_bag_duration_s: null
@@ -12,8 +13,15 @@ ros:
   use_sim_time: true
   setup_scripts:
     - /opt/ros/noetic/setup.bash
+    - ~/ws_sensor/velodyne_ws/devel/setup.bash
     - ~/ws_sensor/livox_ws/devel/setup.bash
     - ~/ws_slam/ws_fastlio2/devel/setup.bash
+
+sensor:
+  command:
+    - roslaunch
+    - velodyne_bag_tools
+    - vlp16_bag_points.launch
 
 slam:
   command:
