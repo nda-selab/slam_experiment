@@ -1,0 +1,44 @@
+experiment:
+  name: longcorridor_nvliom
+  result_root: ~/Evaluation/experiment_results
+  required_successes: 10
+  max_failures: 5
+  poll_interval_s: 0.5
+  slam_startup_delay_s: 5.0
+  logger_startup_delay_s: 1.0
+  max_bag_duration_s: null
+
+ros:
+  use_sim_time: true
+  setup_scripts:
+    - /opt/ros/noetic/setup.bash
+    - ~/ws_slam/nvliom_ws/devel/setup.bash
+
+slam:
+  command:
+    - roslaunch
+    - nv_liom
+    - run_longcorridor.launch
+
+logger:
+  command:
+    - python3
+    - ~/Evaluation/slam_logger/scripts/logger_node.py
+    - --config
+    - ~/Evaluation/slam_logger/config/nvliom.yaml
+
+  collect_from: ~/Evaluation/slam_logger/csv
+  collect_patterns:
+    - "*.csv"
+    - "*.yaml"
+    - "*.log"
+    - "*.png"
+
+bag:
+  command:
+    - rosbag
+    - play
+    - /media/yozefu03/my_data/01_Datasets/SensorFusionTrack/01RosbagFormat/SubT_MRS_Hawkins_Long_Corridor_RC/Long_Corridor_Rosbag/raw_data_core_2023-07-25-03-01-44.bag
+    - --clock
+    - -s
+    - "130"

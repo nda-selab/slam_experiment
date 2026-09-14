@@ -8,6 +8,13 @@ experiment:
   logger_startup_delay_s: 5.0
   max_bag_duration_s: null
 
+ros:
+  use_sim_time: true
+  setup_scripts:
+    - /opt/ros/noetic/setup.bash
+    - ~/ws_sensor/livox_ws/devel/setup.bash
+    - ~/ws_slam/ws_fastlio2/devel/setup.bash
+
 slam:
   command:
     - roslaunch
@@ -21,7 +28,7 @@ logger:
     - --config
     - ~/Evaluation/slam_logger/config/fastlio2.yaml
 
-  collect_from: ~/Evaluation/slam_logger/results
+  collect_from: ~/Evaluation/slam_logger/csv
   collect_patterns:
     - "*.csv"
     - "*.yaml"
