@@ -1,0 +1,19 @@
+odometry:
+  topic: /aft_mapped_to_init
+  output_dir: ../../results/manual_logger
+  flush_every: 1
+odometry_performance:
+  enabled: false
+resource_monitor:
+  enabled: false
+  node_name: /voxel_mapping_odom
+  sampling_hz: 1.0
+bag_end_detector:
+  enabled: false
+  cloud_topic: /augmented_cloud
+  cloud_quiet_time_s: 2.0
+  odom_quiet_time_s: 2.0
+  clock_quiet_time_s: 2.0
+  check_period_s: 0.5
+ground_truth:
+  csv_path: ''
