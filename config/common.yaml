@@ -1,0 +1,11 @@
+experiment:
+  poll_interval_s: 0.5
+
+startup:
+  sensor_delay_s: 5.0
+  slam_delay_s: 5.0
+  logger_delay_s: 5.0
+
+shutdown:
+  post_bag_delay_s: 2.0
+  logger_shutdown_delay_s: 0.5

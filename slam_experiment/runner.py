@@ -24,9 +24,15 @@ class ExperimentRunner:
         )
         self.max_failures = int(exp.get("max_failures", 0))
         self.poll_interval = float(exp.get("poll_interval_s", 0.5))
-        self.sensor_delay = float(exp.get("sensor_startup_delay_s", 1.0))
-        self.slam_delay = float(exp.get("slam_startup_delay_s", 5.0))
-        self.logger_delay = float(exp.get("logger_startup_delay_s", 1.0))
+
+        startup = config.get("startup", {})
+        self.sensor_delay = float(startup.get("sensor_delay_s", 1.0))
+        self.slam_delay = float(startup.get("slam_delay_s", 5.0))
+        self.logger_delay = float(startup.get("logger_delay_s", 1.0))
+
+        shutdown = config.get("shutdown", {})
+        self.post_bag_delay = float(shutdown.get("post_bag_delay_s", 0.0))
+        self.logger_shutdown_delay = float(shutdown.get("logger_shutdown_delay_s", 0.0))
 
         max_bag_duration = exp.get("max_bag_duration_s")
         self.max_bag_duration = None if max_bag_duration is None else float(max_bag_duration)
@@ -90,6 +96,14 @@ class ExperimentRunner:
                 "use_sim_time": self.use_sim_time,
                 "setup_scripts": self.setup_scripts,
             },
+            "timing": {
+                "poll_interval_s": self.poll_interval,
+                "sensor_delay_s": self.sensor_delay,
+                "slam_delay_s": self.slam_delay,
+                "logger_delay_s": self.logger_delay,
+                "post_bag_delay_s": self.post_bag_delay,
+                "logger_shutdown_delay_s": self.logger_shutdown_delay,
+            },
             "commands": {
                 "sensor": sensor_cmd,
                 "slam": slam_cmd,
@@ -97,6 +111,7 @@ class ExperimentRunner:
                 "bag": bag_cmd,
             },
             "config_file": self.config["_config_path"],
+            "common_config_file": self.config.get("_common_config_path"),
         }
         self._write_yaml(trial_dir / "metadata.yaml", metadata)
 
@@ -201,11 +216,22 @@ class ExperimentRunner:
 
         finally:
             bag.stop()
-            logger.stop()
-            slam.stop()
+
+            if status == "success" and reason == "rosbag_finished":
+                drain_reason = self._wait_post_bag_processing(sensor, slam, logger)
+                if drain_reason is not None:
+                    status = "failed"
+                    reason = drain_reason
 
             if sensor is not None:
                 sensor.stop()
+
+            slam.stop()
+
+            if self.logger_shutdown_delay > 0.0 and logger.is_running():
+                time.sleep(self.logger_shutdown_delay)
+
+            logger.stop()
 
             if roscore is not None:
                 roscore.stop()
@@ -341,6 +367,27 @@ class ExperimentRunner:
             time.sleep(min(0.2, max(0.0, deadline - time.monotonic())))
 
         return process.is_running()
+
+    def _wait_post_bag_processing(self, sensor, slam, logger):
+        if self.post_bag_delay <= 0.0:
+            return None
+
+        deadline = time.monotonic() + self.post_bag_delay
+
+        while time.monotonic() < deadline:
+            if sensor is not None and not sensor.is_running():
+                return "sensor_exited_after_rosbag"
+
+            if not slam.is_running():
+                return "slam_exited_after_rosbag"
+
+            if not logger.is_running():
+                return "logger_exited_after_rosbag"
+
+            remaining = deadline - time.monotonic()
+            time.sleep(min(0.1, max(0.0, remaining)))
+
+        return None
 
     def _collect_logger_outputs(self, trial_dir, since_epoch):
         logger_cfg = self.config["logger"]
