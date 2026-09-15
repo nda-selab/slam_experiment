@@ -30,16 +30,11 @@ slam:
 logger:
   command:
     - python3
-    - ~/Evaluation/slam_logger/scripts/logger_node.py
+    - "{repo_root}/scripts/logger_node.py"
     - --config
-    - ~/Evaluation/slam_logger/config/fastlio2.yaml
-
-  collect_from: ~/Evaluation/slam_logger/csv
-  collect_patterns:
-    - "*.csv"
-    - "*.yaml"
-    - "*.log"
-    - "*.png"
+    - "{repo_root}/config/logger/fastlio2.yaml"
+    - --output-dir
+    - "{trial_dir}/data"
 
 bag:
   command:

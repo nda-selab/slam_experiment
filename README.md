@@ -24,10 +24,11 @@
 | `PyYAML` | バージョン指定なし | YAML設定の読込と実行情報の保存 |
 | SLAMパッケージ | 付属設定ではFAST-LIO2またはNV-LIOM | 自己位置推定と地図生成 |
 | センサ処理パッケージ | 付属設定では`velodyne_bag_tools` | bagデータをSLAM入力へ変換する処理の起動 |
-| `slam_logger` | 別途配置した本体と設定ファイル | SLAM出力の記録 |
+| `psutil` | 任意 | loggerのリソース監視を有効にする場合 |
+| `numpy`，`pandas`，`scipy`，`matplotlib` | 任意 | 保存済みCSVの解析・描画 |
 | rosbagデータ | 各実験条件で指定するbagファイル | 実験入力の再生 |
 
-SLAM，センサ処理，`slam_logger`，rosbagデータはこのリポジトリには含まれない．
+`slam_logger`の本体と設定は本リポジトリに同梱する．SLAM，センサ処理，rosbagデータは外部で準備する．
 
 ---
 
@@ -57,15 +58,18 @@ cd slam_experiment
 
 ### 2. Install Dependencies
 
-ROS Noeticと外部のSLAM・センサ処理パッケージ，`slam_logger`を準備する．Python依存の`PyYAML`は，実行に使用するPython環境へインストールする．
+ROS Noeticと外部のSLAM・センサ処理パッケージを準備する．loggerはROSの`rospy`と`nav_msgs`を使用する．Python依存の`PyYAML`は，実行に使用するPython環境へインストールする．
 
 ```bash
-python3 -m pip install PyYAML
+python3 -m pip install -r requirements.txt
 ```
 
 - `-m pip`：指定したPythonのpipモジュールを実行
+- `-r`：指定した依存ファイルを使用
 
-本リポジトリには`requirements.txt`やROSパッケージのビルド定義はなく，スクリプトを直接実行する．外部ROSパッケージは各パッケージの手順に従ってビルドし，次の設定でsetupスクリプトのパスを指定する．
+リソース監視または保存済みCSVの解析・描画を使用する場合は，`python3 -m pip install -r requirements-logger-extras.txt`で任意依存も導入する．
+
+本リポジトリにはROSパッケージのビルド定義はなく，スクリプトを直接実行する．外部ROSパッケージは各パッケージの手順に従ってビルドし，次の設定でsetupスクリプトのパスを指定する．
 
 ---
 
@@ -77,7 +81,9 @@ python3 -m pip install PyYAML
 - `sensor.command`，`slam.command`，`logger.command`：起動コマンドと設定ファイルのパス
 - `bag.command`：rosbagファイルのパスと再生オプション
 - `experiment.result_root`：結果の保存先
-- `logger.collect_from`：`slam_logger`の出力先に対応する回収元
+- `config/logger/*.yaml`：記録するOdometryトピックと任意の監視設定
+
+付属のloggerコマンドは`{repo_root}`で本リポジトリの絶対パスを参照し，`--output-dir {trial_dir}/data`で試行ごとの保存先を指定する．別途`slam_logger`を配置する必要はない．
 
 コマンドは，引数ごとに要素を分けたYAMLリストで指定する．パスやコマンド引数では`~`と環境変数を展開できる．
 
@@ -139,7 +145,7 @@ python3 scripts/run_experiment.py \
 3. センサ処理 → SLAM → loggerの順に起動し，それぞれ指定時間だけプロセスの生存を確認してからrosbagを再生する．`sensor`は省略可能である．
 4. プロセスの途中終了，rosbagの終了コード，再生時間上限を監視する．
 5. bagを停止し，正常終了時は指定時間だけ残処理を待つ．その後，センサ処理 → SLAM → logger → 自分で起動したroscoreの順に停止する．SLAM停止後にはlogger用の待機時間を設ける．
-6. loggerの出力を回収し，試行結果を記録して次の試行へ進む．
+6. 試行結果を記録して次の試行へ進む．loggerは各試行の`data/`へ直接保存する．
 
 既存のROS masterは終了時に停止しない．プロセス停止はグループ単位で`SIGINT`を送り，終了しなければ`SIGTERM`，`SIGKILL`へ移行する．
 
@@ -166,7 +172,7 @@ python3 scripts/run_experiment.py \
 │   ├── logger.log
 │   ├── rosbag.log
 │   ├── roscore.log      # roscoreを起動した場合
-│   └── data/            # 回収対象ファイルがある場合
+│   └── data/            # loggerが起動すると作成
 └── attempt_002/
     └── ...
 ```
@@ -174,7 +180,9 @@ python3 scripts/run_experiment.py \
 - `summary.csv`：試行番号，目標成功番号，状態，終了理由，開始・終了時刻，所要時間，試行ディレクトリ
 - `metadata.yaml`：実行コマンド，設定元のパス，待機時間，状態，終了理由，終了コードなど
 - `*.log`：各プロセスの標準出力と標準エラー
-- `data/`：`logger.collect_from`以下で`collect_patterns`に一致し，更新時刻が試行開始時刻の1秒前以降のファイルを，相対ディレクトリ構造を保ってコピーしたもの（元ファイルは保持）
+- `data/`：同梱loggerが直接保存する`odom_001.csv`と任意の監視CSV．各試行が独立したディレクトリを使用する．
+
+従来の設定向けに`logger.collect_from`と`collect_patterns`によるコピー回収も利用できる．付属設定では使用しない．
 
 ---
 
@@ -182,8 +190,36 @@ python3 scripts/run_experiment.py \
 
 | ファイル・ディレクトリ | 役割 |
 |---|---|
+| `slam_logger/` | Odometry記録，任意の監視，保存済みCSVの解析 |
+| `scripts/logger_node.py` | 同梱loggerのROSノード起動 |
+| `scripts/evaluate_odom.py` | 保存済みCSVの速度・角速度解析と任意の描画 |
+| `config/logger/` | FAST-LIO2・NV-LIOMのlogger設定 |
+| `tests/` | loggerと実験設定の回帰テスト |
 | `scripts/run_experiment.py` | コマンドライン引数の解析と実験開始 |
 | `slam_experiment/config.py` | YAML読込，共通設定のマージ，引数の展開 |
 | `slam_experiment/runner.py` | 実験の反復，起動・監視・終了，結果保存 |
 | `slam_experiment/process_manager.py` | 外部プロセスの起動・停止とログ管理 |
 | `config/` | 共通設定，条件別設定，設定項目の説明 |
+
+---
+
+## Logger Usage
+
+ROS環境を読み込んだシェルでloggerを単独起動する例：
+
+```bash
+python3 scripts/logger_node.py --config config/logger/fastlio2.yaml --output-dir /tmp/slam_logger_output
+```
+
+- `--config`：logger設定を指定
+- `--output-dir`：設定内の出力先を上書き．省略時は付属設定の`results/manual_logger/`へ保存
+
+保存済みCSVを解析する例：
+
+```bash
+python3 scripts/evaluate_odom.py /path/to/attempt_001/data/odom_001.csv --plot
+```
+
+- `--plot`：解析CSVに加えてPNGを生成
+- `--config`：任意の正解軌跡設定を読み込む
+- `--gt`：正解軌跡CSVを直接指定（時刻はナノ秒）

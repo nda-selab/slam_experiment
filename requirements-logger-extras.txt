@@ -1,0 +1,8 @@
+-r requirements.txt
+# Resource monitoring
+psutil
+# Offline evaluation and plotting
+numpy
+pandas
+scipy
+matplotlib

@@ -78,6 +78,7 @@ class ExperimentRunner:
         trial_dir.mkdir(parents=True, exist_ok=True)
 
         variables = {
+            "repo_root": str(Path(__file__).resolve().parents[1]),
             "trial_dir": str(trial_dir),
             "attempt": attempt,
             "target_success_index": target_success_index,
