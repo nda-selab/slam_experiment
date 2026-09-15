@@ -1,16 +1,106 @@
 # slam_experiment
 
-SLAM，slam_logger，rosbag再生を順次起動し，同一条件の実験を自動反復するためのROS1向け実験制御ツール．
+センサ処理，SLAM，slam_logger，rosbag再生を順次起動し，指定した成功試行数に達するまで同一条件の実験を自動反復するROS1向け実験制御ツールである．各試行のログと実行情報を保存する．
 
-## Requirements
+---
 
-- Ubuntu 20.04 LTS
-- ROS Noetic
-- Python 3.8
-- PyYAML
-- 既存の`slam_logger`
+## Environment
 
-## Dry Run
+| Item | Details |
+|---|---|
+| OS | Ubuntu 20.04 LTS |
+| ROS | ROS Noetic |
+| Python | Python 3.8 |
+| Language | Python |
+
+---
+
+## Dependencies
+
+| Dependency | Version / Requirement | Purpose |
+|---|---|---|
+| ROS | Noetic | `roscore`，`rosparam`，`roslaunch`，`rosbag`の実行 |
+| Python | 3.8 | 実験制御スクリプトの実行 |
+| `PyYAML` | バージョン指定なし | YAML設定の読込と実行情報の保存 |
+| SLAMパッケージ | 付属設定ではFAST-LIO2またはNV-LIOM | 自己位置推定と地図生成 |
+| センサ処理パッケージ | 付属設定では`velodyne_bag_tools` | bagデータをSLAM入力へ変換する処理の起動 |
+| `slam_logger` | 別途配置した本体と設定ファイル | SLAM出力の記録 |
+| rosbagデータ | 各実験条件で指定するbagファイル | 実験入力の再生 |
+
+SLAM，センサ処理，`slam_logger`，rosbagデータはこのリポジトリには含まれない．
+
+---
+
+## Overview
+
+実験条件をYAMLで指定し，外部のROSプロセスの起動から結果回収までを自動化する．
+
+主な機能：
+
+- 共通設定と条件別設定を組み合わせた実験条件の管理
+- センサ処理，SLAM，logger，rosbagの順次起動と状態監視
+- 成功試行数と失敗回数に基づく反復制御
+- プロセスログ，試行情報，logger出力の保存
+
+---
+
+## Installation
+
+### 1. Clone Repository
+
+```bash
+git clone git@github.com:nda-selab/slam_experiment.git
+cd slam_experiment
+```
+
+上記はSSHによる取得例であり，GitHubへのSSH認証が必要である．取得済みの場合は既存のリポジトリへ移動する．
+
+### 2. Install Dependencies
+
+ROS Noeticと外部のSLAM・センサ処理パッケージ，`slam_logger`を準備する．Python依存の`PyYAML`は，実行に使用するPython環境へインストールする．
+
+```bash
+python3 -m pip install PyYAML
+```
+
+- `-m pip`：指定したPythonのpipモジュールを実行
+
+本リポジトリには`requirements.txt`やROSパッケージのビルド定義はなく，スクリプトを直接実行する．外部ROSパッケージは各パッケージの手順に従ってビルドし，次の設定でsetupスクリプトのパスを指定する．
+
+---
+
+## Configuration
+
+実行前に，条件別YAML内の次の項目を利用環境に合わせて変更する．
+
+- `ros.setup_scripts`：ROSと各ワークスペースのsetupスクリプト
+- `sensor.command`，`slam.command`，`logger.command`：起動コマンドと設定ファイルのパス
+- `bag.command`：rosbagファイルのパスと再生オプション
+- `experiment.result_root`：結果の保存先
+- `logger.collect_from`：`slam_logger`の出力先に対応する回収元
+
+コマンドは，引数ごとに要素を分けたYAMLリストで指定する．パスやコマンド引数では`~`と環境変数を展開できる．
+
+### 実験条件
+
+| 設定ファイル | データセット | SLAM | 再生開始位置 |
+|---|---|---|---|
+| [longcorridor_fastlio2.yaml](config/longcorridor_fastlio2.yaml) | Long Corridor | FAST-LIO2 | 先頭から130秒 |
+| [longcorridor_nvliom.yaml](config/longcorridor_nvliom.yaml) | Long Corridor | NV-LIOM | 先頭から130秒 |
+| [multifloor_fastlio2.yaml](config/multifloor_fastlio2.yaml) | Multi Floor | FAST-LIO2 | 先頭 |
+| [multifloor_nvliom.yaml](config/multifloor_nvliom.yaml) | Multi Floor | NV-LIOM | 先頭 |
+
+各条件は`common: common.yaml`で[共通設定](config/common.yaml)を読み込む．参照先は条件別YAMLのあるディレクトリを基準に解決し，同じ項目があれば条件別設定を優先して再帰的にマージする．
+
+付属設定では成功目標は10回，`max_failures`は5，bag再生時間の上限はなしである．共通設定では起動後待機を各5秒，監視周期を0.5秒，bag終了後待機を2秒，SLAM停止後のlogger待機を0.5秒としている．設定項目の一覧は[config/README.md](config/README.md)を参照すること．
+
+---
+
+## Usage
+
+以下のコマンドはリポジトリのルートで実行する．
+
+### Dry Run
 
 ```bash
 python3 scripts/run_experiment.py \
@@ -18,17 +108,19 @@ python3 scripts/run_experiment.py \
   --dry-run
 ```
 
-- `--config`：実験条件を記述したYAMLファイルを指定
-- `--dry-run`：プロセスを実際には起動せず，実行予定コマンドのみ確認
+- `--config`：実験条件を記述したYAMLファイルを指定（必須）
+- `--dry-run`：実験用プロセスを起動せず，展開後のコマンドとROS設定を表示
 
-## Run
+**Dry Runでも結果ディレクトリ，`metadata.yaml`，`summary.csv`を作成する．** また，指定されたsetupスクリプトを実際に読み込むため，ROS環境が必要である．各試行は`status: success`，`reason: dry_run`として記録されるが，実験の成功を確認するものではない．
+
+### Run
 
 ```bash
 python3 scripts/run_experiment.py \
   --config config/longcorridor_fastlio2.yaml
 ```
 
-正常な実験データ数を一時的に変更する場合：
+成功試行の目標数を一時的に変更する場合：
 
 ```bash
 python3 scripts/run_experiment.py \
@@ -36,4 +128,62 @@ python3 scripts/run_experiment.py \
   --repeat 3
 ```
 
-- `--repeat 3`：YAMLの`required_successes`を上書きし，正常試行を3回取得
+- `--repeat 3`：YAMLの`experiment.required_successes`を上書きし，成功試行3回を目標に実行（正の整数のみ）
+
+---
+
+## Execution Flow
+
+1. 設定を読み込み，結果保存先を作成し，`ros.setup_scripts`を順番に読み込む．2本目以降には`--extend`を付ける．
+2. ROS masterを確認し，未起動なら`roscore`を起動する．`/use_sim_time`を設定する．付属設定では`true`とし，rosbagを`--clock`付きで再生する．
+3. センサ処理 → SLAM → loggerの順に起動し，それぞれ指定時間だけプロセスの生存を確認してからrosbagを再生する．`sensor`は省略可能である．
+4. プロセスの途中終了，rosbagの終了コード，再生時間上限を監視する．
+5. bagを停止し，正常終了時は指定時間だけ残処理を待つ．その後，センサ処理 → SLAM → logger → 自分で起動したroscoreの順に停止する．SLAM停止後にはlogger用の待機時間を設ける．
+6. loggerの出力を回収し，試行結果を記録して次の試行へ進む．
+
+既存のROS masterは終了時に停止しない．プロセス停止はグループ単位で`SIGINT`を送り，終了しなければ`SIGTERM`，`SIGKILL`へ移行する．
+
+### 成功・終了条件
+
+- rosbagが終了コード0で終了し，監視中とbag終了後の待機中にセンサ処理・SLAM・loggerの終了を検出しなければ成功とする．**軌跡の精度や出力ファイルの有無・内容は検証しない．**
+- 成功数が`required_successes`に達するか，失敗数が`max_failures`を超えるまで繰り返す．`max_failures: 5`では6回目の失敗で打ち切る．
+- `experiment.max_bag_duration_s`はrosbag起動後の時間上限である．`null`では制限しない．
+- 目標達成時の終了コードは`0`，反復終了時に未達成なら`1`である．
+
+---
+
+## Results
+
+結果は`<result_root>/<experiment.name>/<YYYYMMDD_HHMMSS>/`に保存する．付属設定の`result_root`は`~/Evaluation/experiment_results`である．
+
+```text
+<session>/
+├── summary.csv
+├── attempt_001/
+│   ├── metadata.yaml
+│   ├── sensor.log       # sensorを起動した場合
+│   ├── slam.log
+│   ├── logger.log
+│   ├── rosbag.log
+│   ├── roscore.log      # roscoreを起動した場合
+│   └── data/            # 回収対象ファイルがある場合
+└── attempt_002/
+    └── ...
+```
+
+- `summary.csv`：試行番号，目標成功番号，状態，終了理由，開始・終了時刻，所要時間，試行ディレクトリ
+- `metadata.yaml`：実行コマンド，設定元のパス，待機時間，状態，終了理由，終了コードなど
+- `*.log`：各プロセスの標準出力と標準エラー
+- `data/`：`logger.collect_from`以下で`collect_patterns`に一致し，更新時刻が試行開始時刻の1秒前以降のファイルを，相対ディレクトリ構造を保ってコピーしたもの（元ファイルは保持）
+
+---
+
+## Repository Structure
+
+| ファイル・ディレクトリ | 役割 |
+|---|---|
+| `scripts/run_experiment.py` | コマンドライン引数の解析と実験開始 |
+| `slam_experiment/config.py` | YAML読込，共通設定のマージ，引数の展開 |
+| `slam_experiment/runner.py` | 実験の反復，起動・監視・終了，結果保存 |
+| `slam_experiment/process_manager.py` | 外部プロセスの起動・停止とログ管理 |
+| `config/` | 共通設定，条件別設定，設定項目の説明 |
