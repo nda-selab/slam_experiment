@@ -1,4 +1,6 @@
-# Configuration
+# logger設定
+
+`fastlio2.yaml`，`nvliom.yaml`，`voxelmap.yaml`は記録するOdometryトピックと監視対象のROSノードが異なる．使用するSLAMに合うファイルを選ぶ．
 
 | Section | Variable | Type | Description |
 |---|---|---|---|
@@ -10,9 +12,11 @@
 | `resource_monitor` | `node_name` | string | 監視するROSノード名 |
 | `resource_monitor` | `sampling_hz` | float | リソース監視の周期 [Hz] |
 | `bag_end_detector` | `enabled` | bool | 無通信による単独loggerの自動終了．実験制御から起動する場合は無効のまま使用 |
-| `bag_end_detector` | `cloud_topic` | string |  |
-| `bag_end_detector` | `cloud_quiet_time_s` | float |  |
-| `bag_end_detector` | `odom_quiet_time_s` | float |  |
-| `bag_end_detector` | `clock_quiet_time_s` | float |  |
-| `bag_end_detector` | `check_period_s` | float |  |
-| `ground_truth` | `csv_path` | string | オフライン解析用の正解軌跡CSV．空文字列で未指定 |
+| `bag_end_detector` | `cloud_topic` | string | 終了判定に使用する`PointCloud2`トピック．機能を有効にする場合は必須 |
+| `bag_end_detector` | `cloud_quiet_time_s` | float | 点群の最終受信から無通信とみなすまでの実時間 [s] |
+| `bag_end_detector` | `odom_quiet_time_s` | float | Odometryの最終受信から無通信とみなすまでの実時間 [s] |
+| `bag_end_detector` | `clock_quiet_time_s` | float | `/clock`の最終受信から無通信とみなすまでの実時間 [s] |
+| `bag_end_detector` | `check_period_s` | float | 終了条件を確認する周期 [s] |
+| `ground_truth` | `csv_path` | string | オフライン解析用の正解軌跡CSV．空文字列で未指定．相対パスはこのYAMLの位置を基準に解決 |
+
+自動終了を有効にすると，点群または`/clock`の無通信とOdometryの無通信を確認してloggerを終了する．Odometryを一度も受信しなかった場合は，点群の無通信で終了する．各無通信時間と確認周期には正の値を指定する．
