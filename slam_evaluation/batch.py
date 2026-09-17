@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-from .comparison import compare
+from .comparison import MIN_COMMON_INTERVAL_FRACTION, compare
 from .evaluator import evaluate, load_settings
 
 TIME_UNITS = {'s', 'ms', 'us', 'ns', 'auto'}
@@ -15,9 +15,11 @@ def load_batch(path):
     document = yaml.safe_load(path.read_text())
     required = {'evaluation_config', 'gt_csv', 'estimate_time_unit', 'gt_time_unit',
                 'time_min', 'time_max', 'output_dir', 'trials'}
-    if not isinstance(document, dict) or set(document) != required:
+    allowed = required | {'min_common_interval_fraction'}
+    if not isinstance(document, dict) or not required <= set(document) or set(document) - allowed:
         raise ValueError('Batch YAML requires exactly evaluation_config, gt_csv, '
-                         'estimate_time_unit, gt_time_unit, time_min, time_max, output_dir and trials')
+                         'estimate_time_unit, gt_time_unit, time_min, time_max, output_dir and trials; '
+                         'min_common_interval_fraction is optional')
 
     def resolve(value, field):
         if not isinstance(value, str) or not value.strip():
@@ -75,11 +77,15 @@ def load_batch(path):
         if 'estimate_time_unit' in trial:
             resolved_trial['estimate_time_unit'] = trial['estimate_time_unit']
         trials.append(resolved_trial)
-    return settings, output, trials
+    min_fraction = document.get('min_common_interval_fraction', MIN_COMMON_INTERVAL_FRACTION)
+    if (isinstance(min_fraction, bool) or not isinstance(min_fraction, (int, float))
+            or not 0 < min_fraction <= 1):
+        raise ValueError('min_common_interval_fraction must be greater than 0 and at most 1')
+    return settings, output, trials, min_fraction
 
 
 def evaluate_batch(path, plot=False):
-    settings, output, trials = load_batch(path)
+    settings, output, trials, min_fraction = load_batch(path)
     output.mkdir(parents=True, exist_ok=False)
     (output / 'evaluation_settings.yaml').write_text(yaml.safe_dump(settings, sort_keys=False))
     (output / 'batch_config.yaml').write_text(yaml.safe_dump(dict(
@@ -88,6 +94,7 @@ def evaluate_batch(path, plot=False):
         estimate_time_unit=settings['estimate_time_unit'],
         gt_time_unit=settings['gt_time_unit'],
         time_min=settings['time_min'], time_max=settings['time_max'],
+        min_common_interval_fraction=min_fraction,
         output_dir=str(output), trials=trials), sort_keys=False))
     directories = []
     for trial in trials:
@@ -105,7 +112,7 @@ def evaluate_batch(path, plot=False):
     if len(directories) > 1:
         table, _ = compare(directories, output / 'comparison',
                            [trial['label'] for trial in trials],
-                           [trial['group'] for trial in trials])
+                           [trial['group'] for trial in trials], min_fraction)
         if plot:
             from .plotter import plot_comparison
             plot_comparison(table, output / 'comparison')

@@ -68,9 +68,13 @@ class EvaluationTests(unittest.TestCase):
             row = summary[summary.metric == 'position_error_norm'].iloc[0]
             self.assertEqual((row.trial_count, row.rmse_mean, row.rmse_std), (2, 2, 1))
             self.assertTrue((root / 'output/comparison/comparison.svg').is_file())
-            self.assertEqual(len(list((root / 'output/trials/trial0/plots').glob('*.svg'))), 7)
+            self.assertTrue((root / 'output/comparison/group_statistics.svg').is_file())
+            self.assertTrue((root / 'output/comparison/trial_statistics_01_method.svg').is_file())
+            self.assertTrue((root / 'output/trials/trial0/plots/statistics.svg').is_file())
+            self.assertEqual(len(list((root / 'output/trials/trial0/plots').glob('*.svg'))), 8)
             saved = yaml.safe_load((root / 'output/batch_config.yaml').read_text())
             self.assertEqual(saved['gt_csv'], str(root / 'gt.csv'))
+            self.assertEqual(saved['min_common_interval_fraction'], 0.98)
             self.assertEqual(saved['trials'][1]['estimate_time_unit'], 'ms')
             settings = yaml.safe_load((root / 'output/evaluation_settings.yaml').read_text())
             self.assertEqual(settings['gt_csv'], str(root / 'gt.csv'))
@@ -226,6 +230,12 @@ class EvaluationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Incompatible'):
                 compare([root / 'eval0', root / 'eval1'], root / 'bad')
             self.assertFalse((root / 'bad').exists())
+            metadata['end_s'] = 1.97
+            metadata_path.write_text(json.dumps(metadata))
+            with self.assertRaisesRegex(ValueError, 'below 99.0%'):
+                compare([root / 'eval0', root / 'eval1'], root / 'strict',
+                        min_common_interval_fraction=0.99)
+            compare([root / 'eval0', root / 'eval1'], root / 'default')
 
     def test_cli_evaluation_comparison_plots_and_legacy(self):
         with tempfile.TemporaryDirectory(prefix='trajectory evaluation ') as directory:
@@ -240,9 +250,10 @@ class EvaluationTests(unittest.TestCase):
             for index in range(2):
                 run('cli_odom.py', root / 'odom_001.csv', '--gt', root / 'gt.csv',
                     '--output-dir', root / f'eval{index}', '--plot')
-            self.assertEqual(len(list((root / 'eval0/plots').glob('*.svg'))), 7)
+            self.assertEqual(len(list((root / 'eval0/plots').glob('*.svg'))), 8)
             run('cli_compare.py', root / 'eval0', root / 'eval1', '--output-dir', root / 'comparison', '--plot')
             self.assertTrue((root / 'comparison/comparison.svg').exists())
+            self.assertTrue((root / 'comparison/group_statistics.svg').exists())
             run('cli_odom.py', root / 'odom_001.csv', '--plot')
             self.assertTrue((root / 'rate_error_001.csv').exists())
             self.assertTrue((root / 'trajectory_001.png').exists())

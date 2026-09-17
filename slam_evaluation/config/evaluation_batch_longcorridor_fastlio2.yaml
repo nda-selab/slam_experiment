@@ -1,0 +1,188 @@
+# All paths below are relative to this YAML file.
+evaluation_config: evaluation.yaml
+gt_csv: /home/yozefu03/data/SubTMRS_longCorridor/ground_truth_path.csv
+estimate_time_unit: s
+gt_time_unit: ns
+# Seconds from the first GT timestamp; applies to metrics and plots.
+time_min: null
+time_max: null
+output_dir: ../../results/longcorridor_fastlio2
+trials:
+  # No augmentation
+  - label: fastlio2_001
+    group: fastlio2
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_01.csv
+  - label: fastlio2_002
+    group: fastlio2
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_02.csv
+  - label: fastlio2_003
+    group: fastlio2
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_03.csv
+  - label: fastlio2_004
+    group: fastlio2
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_05.csv
+  - label: fastlio2_005
+    group: fastlio2
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_06.csv
+
+  # Spot augmentation +001
+  - label: fastlio2_spot_001_001
+    group: fastlio2_spot_001
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_01_01.csv
+  - label: fastlio2_spot_001_002
+    group: fastlio2_spot_001
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_01_02.csv
+  - label: fastlio2_spot_001_003
+    group: fastlio2_spot_001
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_01_03.csv
+  - label: fastlio2_spot_001_004
+    group: fastlio2_spot_001
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_01_04.csv
+  - label: fastlio2_spot_001_005
+    group: fastlio2_spot_001
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_01_05.csv
+  # Spot augmentation +002
+  - label: fastlio2_spot_002_001
+    group: fastlio2_spot_002
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_02_01.csv
+  - label: fastlio2_spot_002_002
+    group: fastlio2_spot_002
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_02_02.csv
+  - label: fastlio2_spot_002_003
+    group: fastlio2_spot_002
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_02_03.csv
+  - label: fastlio2_spot_002_004
+    group: fastlio2_spot_002
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_02_04.csv
+  - label: fastlio2_spot_002_005
+    group: fastlio2_spot_002
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_02_05.csv
+  # Spot augmentation +003
+  - label: fastlio2_spot_003_001
+    group: fastlio2_spot_003
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_03_01.csv
+  - label: fastlio2_spot_003_002
+    group: fastlio2_spot_003
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_03_02.csv
+  - label: fastlio2_spot_003_003
+    group: fastlio2_spot_003
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_03_03.csv
+  - label: fastlio2_spot_003_004
+    group: fastlio2_spot_003
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_03_04.csv
+  - label: fastlio2_spot_003_005
+    group: fastlio2_spot_003
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_03_05.csv
+  # Spot augmentation +004
+  - label: fastlio2_spot_004_001
+    group: fastlio2_spot_004
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_04_01.csv
+  - label: fastlio2_spot_004_002
+    group: fastlio2_spot_004
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_04_02.csv
+  - label: fastlio2_spot_004_003
+    group: fastlio2_spot_004
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_04_03.csv
+  - label: fastlio2_spot_004_004
+    group: fastlio2_spot_004
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_04_04.csv
+  - label: fastlio2_spot_004_005
+    group: fastlio2_spot_004
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_04_05.csv
+  # Spot augmentation +005
+  - label: fastlio2_spot_005_001
+    group: fastlio2_spot_005
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_05_01.csv
+  - label: fastlio2_spot_005_002
+    group: fastlio2_spot_005
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_05_02.csv
+  - label: fastlio2_spot_005_003
+    group: fastlio2_spot_005
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_05_03.csv
+  - label: fastlio2_spot_005_004
+    group: fastlio2_spot_005
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_05_04.csv
+  - label: fastlio2_spot_005_005
+    group: fastlio2_spot_005
+    csv: /home/yozefu03/data/fast_lio/subtmrs/LC_fastlio_alpha_05_05.csv
+
+  # Geometric augmentation +001
+  - label: fastlio2_geo_001_001
+    group: fastlio2_geo_001
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_01_01.csv
+  - label: fastlio2_geo_001_002
+    group: fastlio2_geo_001
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_01_02.csv
+  - label: fastlio2_geo_001_003
+    group: fastlio2_geo_001
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_01_03.csv
+  - label: fastlio2_geo_001_004
+    group: fastlio2_geo_001
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_01_04.csv
+  - label: fastlio2_geo_001_005
+    group: fastlio2_geo_001
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_01_05.csv
+  # Geometric augmentation +002
+  - label: fastlio2_geo_002_001
+    group: fastlio2_geo_002
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_02_01.csv
+  - label: fastlio2_geo_002_002
+    group: fastlio2_geo_002
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_02_02.csv
+  - label: fastlio2_geo_002_003
+    group: fastlio2_geo_002
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_02_03.csv
+  - label: fastlio2_geo_002_004
+    group: fastlio2_geo_002
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_02_04.csv
+  - label: fastlio2_geo_002_005
+    group: fastlio2_geo_002
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_02_05.csv
+  # Geometric augmentation +003
+  - label: fastlio2_geo_003_001
+    group: fastlio2_geo_003
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_03_01.csv
+  - label: fastlio2_geo_003_002
+    group: fastlio2_geo_003
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_03_02.csv
+  - label: fastlio2_geo_003_003
+    group: fastlio2_geo_003
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_03_03.csv
+  - label: fastlio2_geo_003_004
+    group: fastlio2_geo_003
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_03_04.csv
+  - label: fastlio2_geo_003_005
+    group: fastlio2_geo_003
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_03_05.csv
+  # Geometric augmentation +004
+  - label: fastlio2_geo_004_001
+    group: fastlio2_geo_004
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_04_01.csv
+  - label: fastlio2_geo_004_002
+    group: fastlio2_geo_004
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_04_02.csv
+  - label: fastlio2_geo_004_003
+    group: fastlio2_geo_004
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_04_03.csv
+  - label: fastlio2_geo_004_004
+    group: fastlio2_geo_004
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_04_04.csv
+  - label: fastlio2_geo_004_005
+    group: fastlio2_geo_004
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_04_05.csv
+  # Geometric augmentation +005
+  - label: fastlio2_geo_005_001
+    group: fastlio2_geo_005
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_05_01.csv
+  - label: fastlio2_geo_005_002
+    group: fastlio2_geo_005
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_05_02.csv
+  - label: fastlio2_geo_005_003
+    group: fastlio2_geo_005
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_05_03.csv
+  - label: fastlio2_geo_005_004
+    group: fastlio2_geo_005
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_05_04.csv
+  - label: fastlio2_geo_005_005
+    group: fastlio2_geo_005
+    csv: /home/yozefu03/result/longcorridor/local_geometry_based/fastlio2/odom_05_05.csv

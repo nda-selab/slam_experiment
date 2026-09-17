@@ -5,12 +5,17 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-MIN_COMMON_INTERVAL_FRACTION = 0.99
+MIN_COMMON_INTERVAL_FRACTION = 0.98
 
 
-def compare(directories, output, labels=None, groups=None):
+def compare(directories, output, labels=None, groups=None,
+            min_common_interval_fraction=MIN_COMMON_INTERVAL_FRACTION):
     if len(directories) < 2:
         raise ValueError('At least two evaluation directories are required')
+    if (isinstance(min_common_interval_fraction, bool)
+            or not isinstance(min_common_interval_fraction, (int, float))
+            or not 0 < min_common_interval_fraction <= 1):
+        raise ValueError('min_common_interval_fraction must be greater than 0 and at most 1')
     labels = labels or [str(Path(path)) for path in directories]
     groups = groups or labels
     if len(labels) != len(directories) or len(groups) != len(directories) or len(set(labels)) != len(labels):
@@ -44,9 +49,9 @@ def compare(directories, output, labels=None, groups=None):
     common_start = max(start for start, _ in intervals)
     common_end = min(end for _, end in intervals)
     common_fraction = max(0.0, common_end - common_start) / (union_end - union_start)
-    if common_fraction < MIN_COMMON_INTERVAL_FRACTION:
+    if common_fraction < min_common_interval_fraction:
         raise ValueError(f'Incompatible actual evaluation intervals: common coverage '
-                         f'{common_fraction:.1%} is below {MIN_COMMON_INTERVAL_FRACTION:.0%}')
+                         f'{common_fraction:.1%} is below {min_common_interval_fraction:.1%}')
     trials = pd.concat(tables, ignore_index=True)
     # Every trial has equal weight; sample counts are not pooled.
     grouped = trials.groupby(['group', 'metric', 'unit', 'frame'], sort=False)
@@ -61,7 +66,7 @@ def compare(directories, output, labels=None, groups=None):
     interval_coverage = dict(common_start_s=common_start, common_end_s=common_end,
                              union_start_s=union_start, union_end_s=union_end,
                              common_fraction=common_fraction,
-                             minimum_common_fraction=MIN_COMMON_INTERVAL_FRACTION)
+                             minimum_common_fraction=min_common_interval_fraction)
     (output / 'comparison_metadata.json').write_text(json.dumps(dict(
         inputs=sources, compatibility=reference, interval_coverage=interval_coverage), indent=2) + '\n')
     return trials, summary

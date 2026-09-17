@@ -5,41 +5,10 @@ estimate_time_unit: s
 gt_time_unit: ns
 # Seconds from the first GT timestamp; applies to metrics and plots.
 time_min: null
-time_max: null
-output_dir: ../../results/multifloor
+time_max: 110
+output_dir: ../../results/multifloor_voxelmap
 trials:
-  - label: fastlio2_001
-    group: fastlio2
-    csv: /home/yozefu03/data/fast_lio/subtmrs/MF_fastlio_01.csv
-  - label: fastlio2_002
-    group: fastlio2
-    csv: /home/yozefu03/data/fast_lio/subtmrs/MF_fastlio_02.csv
-  - label: fastlio2_003
-    group: fastlio2
-    csv: /home/yozefu03/data/fast_lio/subtmrs/MF_fastlio_03.csv
-  - label: fastlio2_004
-    group: fastlio2
-    csv: /home/yozefu03/data/fast_lio/subtmrs/MF_fastlio_04.csv
-  - label: fastlio2_005
-    group: fastlio2
-    csv: /home/yozefu03/data/fast_lio/subtmrs/MF_fastlio_05.csv
-
-  - label: nvliom_001
-    group: nvliom
-    csv: /home/yozefu03/data/nv_liom/subtmrs/MF_nvliom_01.csv
-  - label: nvliom_002
-    group: nvliom
-    csv: /home/yozefu03/data/nv_liom/subtmrs/MF_nvliom_02.csv
-  - label: nvliom_003
-    group: nvliom
-    csv: /home/yozefu03/data/nv_liom/subtmrs/MF_nvliom_03.csv
-  - label: nvliom_004
-    group: nvliom
-    csv: /home/yozefu03/data/nv_liom/subtmrs/MF_nvliom_04.csv
-  - label: nvliom_005
-    group: nvliom
-    csv: /home/yozefu03/data/nv_liom/subtmrs/MF_nvliom_05.csv
-
+  # No augmentation
   - label: voxelmap_001
     group: voxelmap
     csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_001/data/odom_001.csv
