@@ -1,7 +1,7 @@
 # Set gt_csv in evaluation.yaml before running.
 # All paths below are relative to this YAML file.
 evaluation_config: evaluation.yaml
-output_dir: ../results/multifloor
+output_dir: ../../results/multifloor
 trials:
   - label: fastlio2_001
     group: fastlio2

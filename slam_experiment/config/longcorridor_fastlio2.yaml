@@ -1,5 +1,5 @@
 experiment:
-  name: longcorridor_nvliom
+  name: longcorridor_fastlio2
   result_root: ~/Evaluation/experiment_results
   required_successes: 10
   max_failures: 5
@@ -12,7 +12,8 @@ ros:
   setup_scripts:
     - /opt/ros/noetic/setup.bash
     - ~/ws_sensor/velodyne_ws/devel/setup.bash
-    - ~/ws_slam/nvliom_ws/devel/setup.bash
+    - ~/ws_sensor/livox_ws/devel/setup.bash
+    - ~/ws_slam/ws_fastlio2/devel/setup.bash
 
 sensor:
   command:
@@ -23,15 +24,15 @@ sensor:
 slam:
   command:
     - roslaunch
-    - nv_liom
-    - run_longcorridor.launch
+    - fast_lio
+    - mapping_velodyne_longcorridor.launch
 
 logger:
   command:
     - python3
-    - "{repo_root}/scripts/logger_node.py"
+    - "{repo_root}/slam_logger/cli.py"
     - --config
-    - "{repo_root}/config/logger/nvliom.yaml"
+    - "{repo_root}/slam_logger/config/fastlio2.yaml"
     - --output-dir
     - "{trial_dir}/data"
 

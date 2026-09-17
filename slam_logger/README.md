@@ -1,4 +1,4 @@
-# logger設定
+# Odometry記録
 
 `fastlio2.yaml`，`nvliom.yaml`，`voxelmap.yaml`は記録するOdometryトピックと監視対象のROSノードが異なる．使用するSLAMに合うファイルを選ぶ．
 
@@ -20,3 +20,30 @@
 | `ground_truth` | `csv_path` | string | オフライン解析用の正解軌跡CSV．空文字列で未指定．相対パスはこのYAMLの位置を基準に解決 |
 
 自動終了を有効にすると，点群または`/clock`の無通信とOdometryの無通信を確認してloggerを終了する．Odometryを一度も受信しなかった場合は，点群の無通信で終了する．各無通信時間と確認周期には正の値を指定する．
+
+---
+
+## Logger Usage
+
+ROS環境を読み込んだシェルでloggerを単独起動する例：
+
+```bash
+python3 slam_logger/cli.py --config slam_logger/config/fastlio2.yaml --output-dir /tmp/slam_logger_output
+```
+
+- `--config`：logger設定を指定
+- `--output-dir`：設定内の出力先を上書き．省略時は付属設定の`results/manual_logger/`へ保存
+
+保存済みCSVを解析する例：
+
+```bash
+python3 slam_evaluation/cli_odom.py /path/to/attempt_001/data/odom_001.csv --plot
+```
+
+- `--plot`：解析CSVに加えてPNGを生成
+- `--config`：評価設定または既存のlogger設定を読み込む
+- `--gt`：正解軌跡CSVを直接指定（既定の時刻単位はナノ秒）
+- GTなしの場合は従来の速度・オイラー角変化率CSVとPNGを出力する．GTありの場合は[軌跡評価](../slam_evaluation/README.md)を行う．
+
+
+---

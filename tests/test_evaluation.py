@@ -55,7 +55,7 @@ class EvaluationTests(unittest.TestCase):
                 dict(label=f'trial{index}', group='method', csv=f'../est{index}.csv') for index in range(2)])
             path = config_dir / 'batch.yaml'
             path.write_text(yaml.safe_dump(manifest))
-            result = subprocess.run([sys.executable, str(ROOT / 'scripts/evaluate_batch.py'),
+            result = subprocess.run([sys.executable, str(ROOT / 'slam_evaluation/cli_batch.py'),
                                      '--config', str(path), '--plot'], cwd='/tmp',
                                     env={**os.environ, 'MPLCONFIGDIR': str(root / 'mpl')},
                                     capture_output=True, text=True)
@@ -195,16 +195,16 @@ class EvaluationTests(unittest.TestCase):
             write_csv(root / 'odom_001.csv', trajectory([0, 1, 2]))
             env = {**os.environ, 'MPLCONFIGDIR': str(root / 'mpl')}
             def run(script, *arguments):
-                result = subprocess.run([sys.executable, str(ROOT / 'scripts' / script), *map(str, arguments)],
+                result = subprocess.run([sys.executable, str(ROOT / 'slam_evaluation' / script), *map(str, arguments)],
                                         cwd=root, env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
             for index in range(2):
-                run('evaluate_odom.py', root / 'odom_001.csv', '--gt', root / 'gt.csv',
+                run('cli_odom.py', root / 'odom_001.csv', '--gt', root / 'gt.csv',
                     '--output-dir', root / f'eval{index}', '--plot')
             self.assertEqual(len(list((root / 'eval0/plots').glob('*.svg'))), 7)
-            run('compare_results.py', root / 'eval0', root / 'eval1', '--output-dir', root / 'comparison', '--plot')
+            run('cli_compare.py', root / 'eval0', root / 'eval1', '--output-dir', root / 'comparison', '--plot')
             self.assertTrue((root / 'comparison/comparison.svg').exists())
-            run('evaluate_odom.py', root / 'odom_001.csv', '--plot')
+            run('cli_odom.py', root / 'odom_001.csv', '--plot')
             self.assertTrue((root / 'rate_error_001.csv').exists())
             self.assertTrue((root / 'trajectory_001.png').exists())
 

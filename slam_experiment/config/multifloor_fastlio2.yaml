@@ -1,5 +1,5 @@
 experiment:
-  name: multifloor_voxelmap
+  name: multifloor_fastlio2
   result_root: ~/Evaluation/experiment_results
   required_successes: 10
   max_failures: 5
@@ -13,7 +13,7 @@ ros:
     - /opt/ros/noetic/setup.bash
     - ~/ws_sensor/velodyne_ws/devel/setup.bash
     - ~/ws_sensor/livox_ws/devel/setup.bash
-    - ~/ws_slam/ws_voxelmap/devel/setup.bash
+    - ~/ws_slam/ws_fastlio2/devel/setup.bash
 
 sensor:
   command:
@@ -24,15 +24,15 @@ sensor:
 slam:
   command:
     - roslaunch
-    - voxel_map
+    - fast_lio
     - mapping_velodyne_multifloor.launch
 
 logger:
   command:
     - python3
-    - "{repo_root}/scripts/logger_node.py"
+    - "{repo_root}/slam_logger/cli.py"
     - --config
-    - "{repo_root}/config/logger/voxelmap.yaml"
+    - "{repo_root}/slam_logger/config/fastlio2.yaml"
     - --output-dir
     - "{trial_dir}/data"
 

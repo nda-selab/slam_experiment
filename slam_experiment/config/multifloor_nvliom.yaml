@@ -1,5 +1,5 @@
 experiment:
-  name: multifloor_fastlio2
+  name: multifloor_nvliom
   result_root: ~/Evaluation/experiment_results
   required_successes: 10
   max_failures: 5
@@ -12,8 +12,7 @@ ros:
   setup_scripts:
     - /opt/ros/noetic/setup.bash
     - ~/ws_sensor/velodyne_ws/devel/setup.bash
-    - ~/ws_sensor/livox_ws/devel/setup.bash
-    - ~/ws_slam/ws_fastlio2/devel/setup.bash
+    - ~/ws_slam/nvliom_ws/devel/setup.bash
 
 sensor:
   command:
@@ -24,15 +23,15 @@ sensor:
 slam:
   command:
     - roslaunch
-    - fast_lio
-    - mapping_velodyne_multifloor.launch
+    - nv_liom
+    - run_multifloor.launch
 
 logger:
   command:
     - python3
-    - "{repo_root}/scripts/logger_node.py"
+    - "{repo_root}/slam_logger/cli.py"
     - --config
-    - "{repo_root}/config/logger/fastlio2.yaml"
+    - "{repo_root}/slam_logger/config/nvliom.yaml"
     - --output-dir
     - "{trial_dir}/data"
 

@@ -11,9 +11,9 @@ from unittest.mock import patch
 
 import yaml
 
-from slam_experiment.config import load_config
+from slam_experiment.settings import load_config
 from slam_experiment.runner import ExperimentRunner
-from slam_logger.config import load_config as load_logger_config
+from slam_logger.settings import load_config as load_logger_config
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +24,7 @@ class BundledLoggerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='logger integration ') as directory:
             try:
                 os.chdir(directory)
-                for path in sorted((ROOT / 'config').glob('*_*.yaml')):
+                for path in sorted((ROOT / 'slam_experiment/config').glob('*_*.yaml')):
                     if path.name == 'evaluation_batch.yaml':
                         continue  # Offline evaluation has a separate configuration schema.
                     with self.subTest(condition=path.name):
@@ -39,9 +39,9 @@ class BundledLoggerTests(unittest.TestCase):
                             trial = runner.session_dir / f'attempt_{attempt:03d}'
                             metadata = yaml.safe_load((trial / 'metadata.yaml').read_text())
                             command = metadata['commands']['logger']
-                            self.assertEqual(Path(command[1]), ROOT / 'scripts/logger_node.py')
+                            self.assertEqual(Path(command[1]), ROOT / 'slam_logger/cli.py')
                             logger_config = Path(command[command.index('--config') + 1])
-                            self.assertEqual(logger_config.parent, ROOT / 'config/logger')
+                            self.assertEqual(logger_config.parent, ROOT / 'slam_logger/config')
                             self.assertTrue(load_logger_config(logger_config)['odometry']['topic'])
                             output = Path(command[command.index('--output-dir') + 1])
                             self.assertEqual(output, trial / 'data')
@@ -79,10 +79,10 @@ class BundledLoggerTests(unittest.TestCase):
             with patch.dict(sys.modules, {'rospy': rospy, 'nav_msgs': nav, 'nav_msgs.msg': nav.msg}):
                 # Ensure the module binds to this test's ROS stub.
                 sys.modules.pop('slam_logger.odom_logger', None)
-                with patch.object(sys, 'argv', ['logger_node.py', '--config',
-                                  str(ROOT / 'config/logger/fastlio2.yaml'),
+                with patch.object(sys, 'argv', ['cli.py', '--config',
+                                  str(ROOT / 'slam_logger/config/fastlio2.yaml'),
                                   '--output-dir', str(output)]):
-                    runpy.run_path(str(ROOT / 'scripts/logger_node.py'), run_name='__main__')
+                    runpy.run_path(str(ROOT / 'slam_logger/cli.py'), run_name='__main__')
                 sys.modules.pop('slam_logger.odom_logger', None)
             csv_path = output / 'odom_001.csv'
             self.assertTrue(csv_path.is_file())

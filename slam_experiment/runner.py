@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from .config import expand_arg, expand_command
+from .settings import expand_arg, expand_command
 from .process_manager import ManagedProcess
 
 

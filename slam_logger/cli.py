@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 import rospy
 
-from slam_logger.config import load_config
+from slam_logger.settings import load_config
 from slam_logger.odom_logger import OdometryLogger
 
 
