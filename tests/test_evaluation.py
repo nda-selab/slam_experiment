@@ -17,7 +17,9 @@ from slam_evaluation.comparison import compare
 from slam_evaluation.evaluator import DEFAULTS, evaluate, load_settings
 from slam_evaluation.io import Trajectory, load_trajectory
 from slam_evaluation.metrics import compute_errors
+from slam_evaluation.plotter import aggregate_group_errors
 from slam_evaluation.synchronization import synchronize
+from slam_evaluation.viewer import write_comparison_viewer
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,6 +43,28 @@ def write_csv(path, data, scale=1):
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_comparison_viewer_embeds_safe_bounded_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            grid = np.linspace(0, 10, 1000)
+            aggregate = {'position_x_error': (grid, np.ones_like(grid))}
+            name = '</script><script>alert(1)</script>'
+            pd.DataFrame([dict(group=name, metric='position_x_error', unit='m',
+                               frame='gt_body', trial_count=2, rmse_mean=1.25,
+                               rmse_std=0.25, rmse_min=1, rmse_max=1.5,
+                               mae_mean=0.75, mae_std=0.1, mae_min=0.65,
+                               mae_max=0.85)]).to_csv(Path(directory) / 'group_statistics.csv', index=False)
+            write_comparison_viewer({'pose': [(name, grid, aggregate)]}, Path(directory))
+            html = (Path(directory) / 'comparison_viewer.html').read_text()
+            self.assertNotIn(name, html)
+            payload = html.split('<script id="plot-data" type="application/json">', 1)[1].split('</script>', 1)[0]
+            parsed = json.loads(payload)
+            self.assertEqual(parsed['groups'][0]['name'], name)
+            self.assertEqual(parsed['statistics'][0]['rmse_mean'], 1.25)
+            self.assertEqual(parsed['statistics'][0]['mae_std'], 0.1)
+            self.assertEqual(parsed['metrics'][0]['unit'], 'm')
+            self.assertEqual(len(parsed['groups'][0]['series']['pose']['time']), 600)
+            self.assertEqual(parsed['groups'][0]['series']['pose']['time'][-1], 10)
+
     def test_batch_cli_relative_paths_groups_and_plots(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -67,9 +91,34 @@ class EvaluationTests(unittest.TestCase):
             summary = pd.read_csv(root / 'output/comparison/group_statistics.csv')
             row = summary[summary.metric == 'position_error_norm'].iloc[0]
             self.assertEqual((row.trial_count, row.rmse_mean, row.rmse_std), (2, 2, 1))
+            self.assertEqual((row.mae_mean, row.mae_std, row.mae_min, row.mae_max),
+                             (2, 1, 1, 3))
             self.assertTrue((root / 'output/comparison/comparison.svg').is_file())
             self.assertTrue((root / 'output/comparison/group_statistics.svg').is_file())
             self.assertTrue((root / 'output/comparison/trial_statistics_01_method.svg').is_file())
+            self.assertTrue((root / 'output/comparison/group_timeseries_01_method_pose.svg').is_file())
+            self.assertTrue((root / 'output/comparison/group_timeseries_01_method_motion.svg').is_file())
+            self.assertTrue((root / 'output/comparison/comparison_timeseries_pose.svg').is_file())
+            self.assertTrue((root / 'output/comparison/comparison_timeseries_motion.svg').is_file())
+            viewer = root / 'output/comparison/comparison_viewer.html'
+            self.assertTrue(viewer.is_file())
+            payload = viewer.read_text().split('<script id="plot-data" type="application/json">', 1)[1].split('</script>', 1)[0]
+            viewer_data = json.loads(payload)
+            self.assertEqual([group['name'] for group in viewer_data['groups']], ['method'])
+            self.assertEqual(len(viewer_data['metrics']), 13)
+            position_stats = next(row for row in viewer_data['statistics']
+                                  if row['metric'] == 'position_error_norm')
+            self.assertEqual((position_stats['trial_count'], position_stats['rmse_mean'],
+                              position_stats['rmse_std']), (2, 2, 1))
+            self.assertEqual((position_stats['mae_mean'], position_stats['mae_std'],
+                              position_stats['mae_min'], position_stats['mae_max']),
+                             (2, 1, 1, 3))
+            pose_svg = (root / 'output/comparison/comparison_timeseries_pose.svg').read_text()
+            motion_svg = (root / 'output/comparison/comparison_timeseries_motion.svg').read_text()
+            for axis in 'xyz':
+                self.assertIn(f'position_{axis}_error', pose_svg)
+                self.assertIn(f'velocity_{axis}_error', motion_svg)
+                self.assertIn(f'angular_velocity_{axis}_error', motion_svg)
             self.assertTrue((root / 'output/trials/trial0/plots/statistics.svg').is_file())
             self.assertEqual(len(list((root / 'output/trials/trial0/plots').glob('*.svg'))), 8)
             saved = yaml.safe_load((root / 'output/batch_config.yaml').read_text())
@@ -126,6 +175,22 @@ class EvaluationTests(unittest.TestCase):
             evaluate_batch(path)
             self.assertTrue((root / 'output/trials/trial/statistics.csv').is_file())
             self.assertFalse((root / 'output/comparison').exists())
+
+    def test_group_timeseries_uses_only_common_interval(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, time, error in [('a', [0, 1, 2], [0, 1, 2]),
+                                      ('b', [0.5, 1.5, 2.5], [2, 4, 6])]:
+                trial = root / name
+                trial.mkdir()
+                pd.DataFrame({'timestamp': time, 'position_x_error': error}).to_csv(
+                    trial / 'pose_errors.csv', index=False)
+            time, values = aggregate_group_errors([root / 'a', root / 'b'],
+                                                  'pose_errors.csv', origin=0)
+            np.testing.assert_allclose(time, [0.5, 2])
+            mean, std = values['position_x_error']
+            np.testing.assert_allclose(mean, [1.25, 3.5])
+            np.testing.assert_allclose(std, [0.75, 1.5])
 
     def test_identical_motion_and_slerp_wrap(self):
         gt = trajectory([0, 2], rotation=Rotation.from_euler('z', [170, 190], degrees=True))
@@ -254,6 +319,11 @@ class EvaluationTests(unittest.TestCase):
             run('cli_compare.py', root / 'eval0', root / 'eval1', '--output-dir', root / 'comparison', '--plot')
             self.assertTrue((root / 'comparison/comparison.svg').exists())
             self.assertTrue((root / 'comparison/group_statistics.svg').exists())
+            run('cli_compare.py', '--output-dir', root / 'comparison', '--plots-only')
+            self.assertTrue(list((root / 'comparison').glob('group_timeseries_*_pose.svg')))
+            self.assertTrue((root / 'comparison/comparison_timeseries_pose.svg').is_file())
+            self.assertTrue((root / 'comparison/comparison_timeseries_motion.svg').is_file())
+            self.assertTrue((root / 'comparison/comparison_viewer.html').is_file())
             run('cli_odom.py', root / 'odom_001.csv', '--plot')
             self.assertTrue((root / 'rate_error_001.csv').exists())
             self.assertTrue((root / 'trajectory_001.png').exists())

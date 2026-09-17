@@ -142,7 +142,7 @@ python3 slam_evaluation/cli_batch.py --config slam_evaluation/config/evaluation_
 ```
 
 - `--config`：対象一覧YAMLを指定（必須）．`evaluation_config`，`gt_csv`，`estimate_time_unit`，`gt_time_unit`，`time_min`，`time_max`，`output_dir`，`trials`を記述する．
-- `--plot`：各試行の誤差・統計表，比較グラフ，手法別・試行別統計表のSVGを追加保存する．
+- `--plot`：各試行の誤差・統計表，比較グラフ，手法別・試行別統計表，group平均誤差時系列のSVGを追加保存する．
 - `label`：一意な試行名であり，出力ディレクトリ名にも使用する．`/`，`\`，`.`，`..`は使用できない．
 - `group`：手法名．同一手法の反復試行に同じ名前を指定する．
 - `csv`：評価する推定軌跡CSV．各試行に`label`，`group`，`csv`を指定する．
@@ -173,8 +173,18 @@ python3 slam_evaluation/cli_compare.py \
 - `--groups`：入力順の手法名．同じ手法の反復試行に同じ名前を指定する．省略時は試行名を使う．
 - `--min-common-interval-fraction`：比較に必要な実評価区間の共通割合．既定は`0.98`．
 - `trial_statistics.csv`：試行ごとの全統計量．
-- `group_statistics.csv`：手法ごとの試行数，RMSEの平均・母標準偏差・最小・最大，MAEの平均．各試行を等重みで集計する．
+- `group_statistics.csv`：手法ごとの試行数，RMSEとMAEそれぞれの平均・母標準偏差・最小・最大．各試行を等重みで集計する．
 - `comparison_metadata.json`：入力一覧と比較条件．`--plot`指定時は試行別RMSEの`comparison.svg`，全手法の`group_statistics.svg`，手法ごとの`trial_statistics_*.svg`も出力する．SVG内の数値は小数第3位に丸め，CSVには元の精度を残す．
+
+`--plot`指定時は各groupの`group_timeseries_*_pose.svg`と`group_timeseries_*_motion.svg`も出力する．線はgroup内の平均誤差，帯は±1標準偏差である．さらに`comparison_timeseries_pose.svg`と`comparison_timeseries_motion.svg`に全groupの平均線を重ね，位置誤差の合成値・x/y/z成分・姿勢角誤差，速度誤差と角速度誤差の合成値・x/y/z成分を比較する．各成分の値は符号付きで，設定した誤差座標系に従う．比較図は全groupに共通する時間区間を使い，帯は各groupの図で確認できる．時刻はGT開始からの経過秒にそろえ，各試行の共通区間内でのみ線形補間する．元の試行間でサンプリング時刻や周期が異なる場合も，外挿は行わない．
+
+`comparison_viewer.html`はブラウザーで直接開ける選択式の比較画面である．指標と表示するgroupを選び，±1標準偏差の帯を切り替えられる．選択中の図はSVGで保存できる．図の下には選択したgroupと指標に対応する試行数，RMSEとMAEそれぞれの平均・標準偏差・最小・最大を表示する．これらの評価値は`group_statistics.csv`から読み込み，各試行の評価区間で求めた統計をgroup内で等重みに集計した値である．表示を軽くするため，埋め込む時系列は各group・各種類で最大600点に間引く．CSVと固定SVGの計算結果は変更しない．HTMLは`--plot`または`--plots-only`で生成する．
+
+既存の比較ディレクトリにSVGだけを追加する場合：
+
+```bash
+python3 slam_evaluation/cli_compare.py --output-dir results/multifloor_fastlio2/comparison --plots-only
+```
 
 GTの内容，評価設定，指標定義が異なる結果や，実評価区間の共通部分が指定割合未満の結果は比較を拒否する．複数手法を比較する際は同じ評価区間を設定する．サンプル数や内部の記録周期は一致を要求しないため，微分誤差の比較では周期の違いにも留意する．
 

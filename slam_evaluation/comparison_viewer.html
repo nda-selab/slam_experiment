@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SLAM group comparison</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #1d2939; background: #f3f6fa; }
+    body { margin: 0; padding: 24px; }
+    main { max-width: 1400px; margin: auto; }
+    h1 { margin: 0 0 8px; font-size: 1.6rem; }
+    p { margin: 0 0 18px; color: #475467; }
+    .layout { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 18px; }
+    .panel { background: white; border: 1px solid #d0d5dd; border-radius: 10px; padding: 18px; }
+    label, select, input, button { font: inherit; }
+    select, input[type="search"] { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #98a2b3; border-radius: 6px; background: white; }
+    .field { margin-bottom: 18px; }
+    .field > label, .heading { display: block; font-weight: 650; margin-bottom: 7px; }
+    .actions { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+    button { border: 1px solid #98a2b3; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+    button:hover { background: #eaf1fa; }
+    #groups { max-height: 50vh; overflow: auto; border: 1px solid #eaecf0; border-radius: 6px; padding: 5px; }
+    .group { display: flex; align-items: center; gap: 8px; padding: 5px; overflow-wrap: anywhere; }
+    .group[hidden] { display: none; }
+    .group input { flex: none; }
+    .swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; }
+    .toggle { display: flex; align-items: center; gap: 7px; }
+    #chart { display: block; width: 100%; height: auto; }
+    #status { min-height: 1.4em; margin: 10px 0 0; color: #475467; }
+    h2 { font-size: 1.15rem; margin: 24px 0 8px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid #eaecf0; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: #f9fafb; font-size: 0.85rem; }
+    .table-note { font-size: 0.85rem; margin-top: 8px; }
+    @media (max-width: 760px) { body { padding: 12px; } .layout { grid-template-columns: 1fr; } #groups { max-height: 220px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>SLAM group comparison</h1>
+  <p>指標とgroupを選択して平均誤差を比較する．帯は各groupの±1標準偏差を表す．</p>
+  <div class="layout">
+    <section class="panel" aria-label="表示設定">
+      <div class="field"><label for="metric">指標</label><select id="metric"></select></div>
+      <div class="field">
+        <span class="heading">group</span>
+        <input id="search" type="search" placeholder="groupを検索" aria-label="groupを検索">
+        <div class="actions"><button id="all" type="button">全選択</button><button id="none" type="button">全解除</button></div>
+        <div id="groups"></div>
+      </div>
+      <label class="toggle"><input id="band" type="checkbox">標準偏差の帯を表示</label>
+      <div class="actions"><button id="download" type="button">現在の図をSVG保存</button></div>
+    </section>
+    <section class="panel" aria-label="比較グラフ">
+      <svg id="chart" viewBox="0 0 1000 560" role="img" aria-label="group平均誤差の時系列比較"></svg>
+      <p id="status" role="status" aria-live="polite"></p>
+      <h2 id="stats-title">評価値</h2>
+      <div class="table-wrap">
+        <table aria-labelledby="stats-title">
+          <thead><tr><th>group</th><th>試行数</th><th>RMSE平均</th><th>RMSE標準偏差</th><th>RMSE最小</th><th>RMSE最大</th><th>MAE平均</th><th>MAE標準偏差</th><th>MAE最小</th><th>MAE最大</th></tr></thead>
+          <tbody id="stats-body"></tbody>
+        </table>
+      </div>
+      <p id="stats-note" class="table-note"></p>
+    </section>
+  </div>
+</main>
+<script id="plot-data" type="application/json">/* DATA_PLACEHOLDER */</script>
+<script>
+(() => {
+  'use strict';
+  const data = JSON.parse(document.getElementById('plot-data').textContent);
+  const svg = document.getElementById('chart');
+  const metricSelect = document.getElementById('metric');
+  const groupsBox = document.getElementById('groups');
+  const search = document.getElementById('search');
+  const band = document.getElementById('band');
+  const status = document.getElementById('status');
+  const statsTitle = document.getElementById('stats-title');
+  const statsBody = document.getElementById('stats-body');
+  const statsNote = document.getElementById('stats-note');
+  const ns = 'http://www.w3.org/2000/svg';
+  const palette = ['#1f77b4', '#d62728', '#2ca02c', '#9467bd', '#ff7f0e',
+    '#17becf', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#003f5c',
+    '#bc5090', '#ffa600', '#2f4b7c', '#665191', '#a05195', '#d45087',
+    '#f95d6a', '#4e79a7', '#59a14f'];
+  const colors = data.groups.map((_, index) => palette[index % palette.length]);
+  const checks = [];
+
+  function element(tag, attributes = {}, parent = svg) {
+    const node = document.createElementNS(ns, tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    parent.appendChild(node);
+    return node;
+  }
+  function text(x, y, value, attributes = {}) {
+    const node = element('text', {x, y, fill: '#344054', 'font-size': 14, ...attributes});
+    node.textContent = value;
+    return node;
+  }
+  function at(times, values, time) {
+    if (time <= times[0]) return values[0];
+    if (time >= times[times.length - 1]) return values[values.length - 1];
+    let low = 0, high = times.length - 1;
+    while (high - low > 1) {
+      const middle = (low + high) >> 1;
+      if (times[middle] <= time) low = middle;
+      else high = middle;
+    }
+    const fraction = (time - times[low]) / (times[high] - times[low]);
+    return values[low] + fraction * (values[high] - values[low]);
+  }
+  function points(item, start, end) {
+    const times = item.time;
+    const selected = [start, ...times.filter(time => time > start && time < end), end];
+    return selected.map(time => [time, at(times, item.metric.mean, time), at(times, item.metric.std, time)]);
+  }
+  function niceScale(min, max) {
+    const rough = (max - min) / 6;
+    const magnitude = 10 ** Math.floor(Math.log10(rough));
+    const ratio = rough / magnitude;
+    const step = (ratio <= 1 ? 1 : ratio <= 2 ? 2 : ratio <= 5 ? 5 : 10) * magnitude;
+    const first = Math.floor(min / step);
+    const last = Math.ceil(max / step);
+    return {min: first * step, max: last * step, step,
+      ticks: Array.from({length: last - first + 1}, (_, index) => (first + index) * step)};
+  }
+  function tickLabel(value, step) {
+    if (step < 1e-6) return value === 0 ? '0' : value.toExponential(1);
+    const decimals = Math.max(0, Math.min(8, -Math.floor(Math.log10(step))));
+    return Number(value.toFixed(decimals)).toLocaleString('ja-JP', {maximumFractionDigits: decimals});
+  }
+  function renderStatistics(metric, selected) {
+    statsTitle.textContent = `評価値：${metric.name} [${metric.unit}]`;
+    statsBody.replaceChildren();
+    const format = value => Number(value).toLocaleString('ja-JP', {maximumSignificantDigits: 5});
+    for (const {group, index} of selected) {
+      const row = data.statistics.find(item => item.group === group.name && item.metric === metric.name);
+      if (!row) continue;
+      const tr = document.createElement('tr');
+      const name = document.createElement('td');
+      const swatch = document.createElement('span');
+      swatch.className = 'swatch';
+      swatch.style.backgroundColor = colors[index];
+      swatch.style.marginRight = '8px';
+      name.append(swatch, document.createTextNode(group.name));
+      tr.appendChild(name);
+      for (const key of ['trial_count', 'rmse_mean', 'rmse_std', 'rmse_min', 'rmse_max',
+                         'mae_mean', 'mae_std', 'mae_min', 'mae_max']) {
+        const cell = document.createElement('td');
+        cell.textContent = format(row[key]);
+        tr.appendChild(cell);
+      }
+      statsBody.appendChild(tr);
+    }
+    const frame = data.statistics.find(item => item.metric === metric.name)?.frame;
+    statsNote.textContent = `単位：${metric.unit}．誤差座標系：${frame || '—'}．RMSE・MAEは各試行の評価区間で計算し，group内で等重みに集計した値．`;
+  }
+  function draw() {
+    svg.replaceChildren();
+    svg.setAttribute('viewBox', '0 0 1000 560');
+    element('rect', {x: 0, y: 0, width: 1000, height: 560, fill: '#ffffff'});
+    const metric = data.metrics.find(item => item.name === metricSelect.value);
+    const selected = data.groups.map((group, index) => ({group, index}))
+      .filter(({index}) => checks[index].checked);
+    renderStatistics(metric, selected);
+    if (!selected.length) {
+      status.textContent = '表示するgroupを選択してください．';
+      return;
+    }
+    const entries = selected.map(({group, index}) => {
+      const series = group.series[metric.kind];
+      return {name: group.name, color: colors[index], time: series.time,
+        metric: series.metrics[metric.name]};
+    });
+    const start = Math.max(...entries.map(item => item.time[0]));
+    const end = Math.min(...entries.map(item => item.time[item.time.length - 1]));
+    if (end <= start) {
+      status.textContent = '選択したgroupに共通する時刻区間がありません．';
+      return;
+    }
+    const traces = entries.map(item => ({...item, points: points(item, start, end)}));
+    const legendRows = Math.ceil(traces.length / 3);
+    const height = 530 + legendRows * 25;
+    svg.setAttribute('viewBox', `0 0 1000 ${height}`);
+    svg.firstChild.setAttribute('height', height);
+    const showBand = band.checked;
+    const values = traces.flatMap(trace => trace.points.flatMap(([, mean, std]) =>
+      showBand ? [mean - std, mean + std] : [mean]));
+    let min = Math.min(...values), max = Math.max(...values);
+    const padding = (max - min || Math.max(Math.abs(max), 1)) * 0.08;
+    min -= padding; max += padding;
+    const xScale = niceScale(start, end);
+    const yScale = niceScale(min, max);
+    const left = 88, right = 970, top = 58, bottom = 430;
+    const x = time => left + (time - xScale.min) / (xScale.max - xScale.min) * (right - left);
+    const y = value => bottom - (value - yScale.min) / (yScale.max - yScale.min) * (bottom - top);
+    text(500, 28, metric.name, {'text-anchor': 'middle', 'font-size': 20, 'font-weight': 650});
+    for (const value of yScale.ticks) {
+      const yy = y(value);
+      element('line', {x1: left, y1: yy, x2: right, y2: yy, stroke: '#e4e7ec'});
+      text(left - 10, yy + 5, tickLabel(value, yScale.step), {'text-anchor': 'end'});
+    }
+    for (const time of xScale.ticks) {
+      const xx = x(time);
+      element('line', {x1: xx, y1: top, x2: xx, y2: bottom, stroke: '#f2f4f7'});
+      text(xx, bottom + 25, tickLabel(time, xScale.step), {'text-anchor': 'middle'});
+    }
+    if (yScale.min < 0 && yScale.max > 0) element('line', {x1: left, y1: y(0), x2: right, y2: y(0), stroke: '#98a2b3', 'stroke-dasharray': '5 4'});
+    element('line', {x1: left, y1: top, x2: left, y2: bottom, stroke: '#344054'});
+    element('line', {x1: left, y1: bottom, x2: right, y2: bottom, stroke: '#344054'});
+    text(530, 490, 'Time from GT start [s]', {'text-anchor': 'middle'});
+    text(20, 245, `Error [${metric.unit}]`, {'text-anchor': 'middle', transform: 'rotate(-90 20 245)'});
+    for (const trace of traces) {
+      if (showBand) {
+        const upper = trace.points.map(([time, mean, std]) => `${x(time)},${y(mean + std)}`);
+        const lower = trace.points.slice().reverse().map(([time, mean, std]) => `${x(time)},${y(mean - std)}`);
+        element('polygon', {points: upper.concat(lower).join(' '), fill: trace.color, 'fill-opacity': 0.13});
+      }
+      element('polyline', {points: trace.points.map(([time, mean]) => `${x(time)},${y(mean)}`).join(' '),
+        fill: 'none', stroke: trace.color, 'stroke-width': 2});
+    }
+    traces.forEach((trace, index) => {
+      const xx = 88 + index % 3 * 295, yy = 530 + Math.floor(index / 3) * 25;
+      element('line', {x1: xx, y1: yy - 5, x2: xx + 20, y2: yy - 5, stroke: trace.color, 'stroke-width': 3});
+      text(xx + 27, yy, trace.name, {'font-size': 12});
+    });
+    status.textContent = `${traces.length} group，${start.toFixed(2)}–${end.toFixed(2)} s．表示用データは各groupで最大600点．`;
+  }
+  for (const metric of data.metrics) {
+    const option = document.createElement('option');
+    option.value = metric.name;
+    option.textContent = `${metric.name} [${metric.unit}]`;
+    metricSelect.appendChild(option);
+  }
+  for (const [index, group] of data.groups.entries()) {
+    const row = document.createElement('label');
+    row.className = 'group';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = index < 4;
+    checkbox.addEventListener('change', draw);
+    const swatch = document.createElement('span');
+    swatch.className = 'swatch';
+    swatch.style.backgroundColor = colors[index];
+    const name = document.createElement('span');
+    name.textContent = group.name;
+    row.append(checkbox, swatch, name);
+    groupsBox.appendChild(row);
+    checks.push(checkbox);
+  }
+  metricSelect.addEventListener('change', draw);
+  band.addEventListener('change', draw);
+  search.addEventListener('input', () => {
+    const query = search.value.toLocaleLowerCase();
+    for (const [index, row] of [...groupsBox.children].entries()) {
+      row.hidden = !data.groups[index].name.toLocaleLowerCase().includes(query);
+    }
+  });
+  for (const [id, checked] of [['all', true], ['none', false]]) {
+    document.getElementById(id).addEventListener('click', () => {
+      checks.forEach((checkbox, index) => {
+        if (!groupsBox.children[index].hidden) checkbox.checked = checked;
+      });
+      draw();
+    });
+  }
+  document.getElementById('download').addEventListener('click', () => {
+    const exported = svg.cloneNode(true);
+    exported.setAttribute('width', '1000');
+    exported.setAttribute('height', svg.viewBox.baseVal.height);
+    const blob = new Blob([new XMLSerializer().serializeToString(exported)], {type: 'image/svg+xml'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `comparison_${metricSelect.value}.svg`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

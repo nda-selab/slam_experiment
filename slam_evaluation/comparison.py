@@ -8,6 +8,18 @@ import yaml
 MIN_COMMON_INTERVAL_FRACTION = 0.98
 
 
+def summarize_groups(trials):
+    """Summarize trial-level errors with equal weight within each group."""
+    grouped = trials.groupby(['group', 'metric', 'unit', 'frame'], sort=False)
+    return grouped.agg(trial_count=('rmse', 'size'),
+                       rmse_mean=('rmse', 'mean'),
+                       rmse_std=('rmse', lambda x: x.std(ddof=0)),
+                       rmse_min=('rmse', 'min'), rmse_max=('rmse', 'max'),
+                       mae_mean=('mae', 'mean'),
+                       mae_std=('mae', lambda x: x.std(ddof=0)),
+                       mae_min=('mae', 'min'), mae_max=('mae', 'max')).reset_index()
+
+
 def compare(directories, output, labels=None, groups=None,
             min_common_interval_fraction=MIN_COMMON_INTERVAL_FRACTION):
     if len(directories) < 2:
@@ -54,11 +66,7 @@ def compare(directories, output, labels=None, groups=None,
                          f'{common_fraction:.1%} is below {min_common_interval_fraction:.1%}')
     trials = pd.concat(tables, ignore_index=True)
     # Every trial has equal weight; sample counts are not pooled.
-    grouped = trials.groupby(['group', 'metric', 'unit', 'frame'], sort=False)
-    summary = grouped.agg(trial_count=('rmse', 'size'), rmse_mean=('rmse', 'mean'),
-                          rmse_std=('rmse', lambda x: x.std(ddof=0)),
-                          rmse_min=('rmse', 'min'), rmse_max=('rmse', 'max'),
-                          mae_mean=('mae', 'mean')).reset_index()
+    summary = summarize_groups(trials)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     trials.to_csv(output / 'trial_statistics.csv', index=False)

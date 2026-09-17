@@ -1,9 +1,12 @@
 """Render saved evaluation tables without recalculating metrics."""
+import json
 import re
+from pathlib import Path
 
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 
@@ -34,6 +37,105 @@ def plot_statistics_table(data, output, title):
     with plt.rc_context({'svg.fonttype': 'none'}):
         fig.savefig(output, bbox_inches='tight')
     plt.close(fig)
+
+
+def aggregate_group_errors(directories, filename, origin, max_points=2000):
+    """Interpolate trial errors onto a grid inside every trial's time coverage."""
+    frames = [pd.read_csv(Path(directory) / filename) for directory in directories]
+    columns = [column for column in frames[0]
+               if column.endswith('_error') or column.endswith('_error_norm')]
+    times = [frame['timestamp'].to_numpy(dtype=float) - origin for frame in frames]
+    start = max(time[0] for time in times)
+    end = min(time[-1] for time in times)
+    if end <= start:
+        raise ValueError(f'No common time interval for {filename}')
+    step = np.median([np.median(np.diff(time)) for time in times])
+    count = min(max_points, max(2, int((end - start) / step) + 1))
+    grid = np.linspace(start, end, count)
+    aggregate = {}
+    for column in columns:
+        values = np.vstack([np.interp(grid, time, frame[column].to_numpy(dtype=float))
+                            for time, frame in zip(times, frames)])
+        aggregate[column] = (values.mean(axis=0), values.std(axis=0))
+    return grid, aggregate
+
+
+def plot_group_timeseries(output):
+    """Plot per-group mean error and one standard deviation from saved trials."""
+    metadata = json.loads((output / 'comparison_metadata.json').read_text())
+    sources = metadata['inputs']
+    series = {'pose': [], 'motion': []}
+    for index, group in enumerate(dict.fromkeys(source['group'] for source in sources), 1):
+        directories = [Path(source['directory']) for source in sources if source['group'] == group]
+        origin = json.loads((directories[0] / 'metadata.json').read_text())['gt_start_s']
+        units = pd.read_csv(directories[0] / 'statistics.csv').set_index('metric')['unit']
+        slug = re.sub(r'[^a-zA-Z0-9_-]+', '_', str(group)).strip('_') or 'group'
+        for kind in ('pose', 'motion'):
+            grid, aggregate = aggregate_group_errors(directories, f'{kind}_errors.csv', origin)
+            series[kind].append((group, grid, aggregate))
+            fig, axes = plt.subplots(len(aggregate), 1, figsize=(12, 2.5 * len(aggregate)),
+                                     sharex=True)
+            for axis, (metric, (mean, std)) in zip(axes, aggregate.items()):
+                axis.plot(grid, mean, color='#1769aa', label='Mean')
+                axis.fill_between(grid, mean - std, mean + std, color='#1769aa',
+                                  alpha=0.22, label='±1 SD')
+                axis.set_title(metric)
+                axis.set_ylabel(units[metric])
+                axis.grid(True, alpha=0.3)
+            axes[0].legend()
+            axes[-1].set_xlabel('Time from GT start [s]')
+            fig.suptitle(f'{group}: {kind} errors (n={len(directories)})')
+            fig.tight_layout(rect=[0, 0, 1, 0.985])
+            with plt.rc_context({'svg.fonttype': 'none'}):
+                fig.savefig(output / f'group_timeseries_{index:02d}_{slug}_{kind}.svg')
+            plt.close(fig)
+    return series
+
+
+def plot_group_mean_comparison(series, output):
+    """Compare group means over the time interval covered by every group."""
+    metrics = {
+        'pose': [('position_error_norm', 'm'),
+                 *((f'position_{axis}_error', 'm') for axis in 'xyz'),
+                 ('attitude_angle_error', 'deg')],
+        'motion': [('velocity_error_norm', 'm/s'),
+                   *((f'velocity_{axis}_error', 'm/s') for axis in 'xyz'),
+                   ('angular_velocity_error_norm', 'deg/s'),
+                   *((f'angular_velocity_{axis}_error', 'deg/s') for axis in 'xyz')],
+    }
+    group_colors = {group: plt.get_cmap('tab20')(index % 20)
+                    for index, (group, _, _) in enumerate(series['pose'])}
+    for kind, selected in metrics.items():
+        groups = series[kind]
+        start = max(grid[0] for _, grid, _ in groups)
+        end = min(grid[-1] for _, grid, _ in groups)
+        if end <= start:
+            raise ValueError(f'No common time interval across groups for {kind} errors')
+        count = min(2000, max(len(grid) for _, grid, _ in groups))
+        grid = np.linspace(start, end, count)
+        rows = (len(selected) + 1) // 2
+        fig, axes = plt.subplots(rows, 2, figsize=(16, 3 * rows + 1.5), sharex=True)
+        for axis, (metric, unit) in zip(axes.flat, selected):
+            for group, group_grid, aggregate in groups:
+                mean, _ = aggregate[metric]
+                axis.plot(grid, np.interp(grid, group_grid, mean),
+                          label=group, color=group_colors[group], linewidth=1.4)
+            axis.set_title(metric)
+            axis.set_ylabel(unit)
+            axis.grid(True, alpha=0.3)
+        for axis in list(axes.flat)[len(selected):]:
+            axis.set_visible(False)
+        for axis in axes[-1]:
+            if axis.get_visible():
+                axis.set_xlabel('Time from GT start [s]')
+        handles, labels = axes[0, 0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc='upper center', bbox_to_anchor=(0.5, 0.97),
+                   ncol=min(4, len(groups)), fontsize=8)
+        fig.suptitle(f'Group mean {kind} errors', y=1.02)
+        fig.tight_layout(rect=[0, 0, 1, 0.88])
+        with plt.rc_context({'svg.fonttype': 'none'}):
+            fig.savefig(output / f'comparison_timeseries_{kind}.svg', bbox_inches='tight')
+        plt.close(fig)
 
 
 def plot_errors(pose, motion, statistics, output, origin):
@@ -107,3 +209,7 @@ def plot_comparison(trials, output, groups=None):
         slug = re.sub(r'[^a-zA-Z0-9_-]+', '_', str(name)).strip('_') or 'group'
         plot_statistics_table(rows, output / f'trial_statistics_{index:02d}_{slug}.svg',
                               f'Trial statistics: {name}')
+    series = plot_group_timeseries(output)
+    plot_group_mean_comparison(series, output)
+    from .viewer import write_comparison_viewer
+    write_comparison_viewer(series, output)
