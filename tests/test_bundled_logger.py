@@ -25,6 +25,8 @@ class BundledLoggerTests(unittest.TestCase):
             try:
                 os.chdir(directory)
                 for path in sorted((ROOT / 'config').glob('*_*.yaml')):
+                    if path.name == 'evaluation_batch.yaml':
+                        continue  # Offline evaluation has a separate configuration schema.
                     with self.subTest(condition=path.name):
                         config = load_config(path)
                         config['ros']['setup_scripts'] = []

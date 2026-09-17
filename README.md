@@ -192,7 +192,9 @@ python3 scripts/run_experiment.py \
 |---|---|
 | `slam_logger/` | Odometry記録，任意の監視，保存済みCSVの解析 |
 | `scripts/logger_node.py` | 同梱loggerのROSノード起動 |
-| `scripts/evaluate_odom.py` | 保存済みCSVの速度・角速度解析と任意の描画 |
+| `scripts/evaluate_odom.py` | 保存済みCSVの軌跡評価と任意の描画 |
+| `slam_evaluation/` | ROS非依存の補間・位置合わせ・誤差計算・統計・描画 |
+| `scripts/compare_results.py` | 評価済みの複数試行・手法の比較 |
 | `config/logger/` | FAST-LIO2・NV-LIOMのlogger設定 |
 | `tests/` | loggerと実験設定の回帰テスト |
 | `scripts/run_experiment.py` | コマンドライン引数の解析と実験開始 |
@@ -221,5 +223,139 @@ python3 scripts/evaluate_odom.py /path/to/attempt_001/data/odom_001.csv --plot
 ```
 
 - `--plot`：解析CSVに加えてPNGを生成
-- `--config`：任意の正解軌跡設定を読み込む
-- `--gt`：正解軌跡CSVを直接指定（時刻はナノ秒）
+- `--config`：評価設定または既存のlogger設定を読み込む
+- `--gt`：正解軌跡CSVを直接指定（既定の時刻単位はナノ秒）
+- GTなしの場合は従来の速度・オイラー角変化率CSVとPNGを出力する．GTありの場合は以下の軌跡評価を行う．
+
+
+---
+
+## Trajectory Evaluation
+
+保存済みの推定軌跡とGTからオフラインで評価する．ROSの起動は不要である．実験実行の成功判定とは独立しており，実験終了時の自動評価は行わない．
+
+### Installation
+
+```bash
+pip3 install -r requirements-evaluation.txt
+```
+
+### Single Trial
+
+```bash
+python3 scripts/evaluate_odom.py \
+  /path/to/attempt_001/data/odom_001.csv \
+  --config config/evaluation.yaml \
+  --gt /path/to/ground_truth.csv \
+  --output-dir /path/to/attempt_001/evaluation/odom_001 \
+  --plot
+```
+
+| オプション | 内容 |
+|---|---|
+| `--gt` | GTを指定し，設定の`gt_csv`を上書きする |
+| `--output-dir` | 新しい保存先．省略時は推定CSVの親ディレクトリの一つ上にある`evaluation/<CSV stem>/` |
+| `--plot` | 誤差，位置，姿勢，速度，角速度，3D軌跡のSVGを追加保存 |
+| `--estimate-time-unit` / `--gt-time-unit` | `s`，`ms`，`us`，`ns`，`auto`．既定は推定`s`，GT`ns` |
+| `--time-min` / `--time-max` | GT先頭時刻からの経過秒．片側のみ指定可能．統計と描画の両方に適用 |
+| `--alignment` | `none`，`initial`，`se3`．既定は`none` |
+| `--position-error-frame` | 位置誤差の座標系：`world`，`gt_body`，`odom_body` |
+| `--linear-velocity-error-frame` | 速度誤差の座標系．同上 |
+| `--angular-velocity-error-frame` | 角速度誤差の座標系．同上 |
+
+設定ファイルのキーはハイフンをアンダースコアに置き換えた名前とする．GTは`gt_csv`で指定する．設定内の相対GTパスは設定ファイルの場所を基準とし，CLIの相対パスは実行ディレクトリを基準とする．CLI指定を優先する．既存のlogger設定の`ground_truth.csv_path`も読み込める．
+
+入力CSVの列：
+
+```text
+timestamp,p_w_b_x,p_w_b_y,p_w_b_z,q_w_b_x,q_w_b_y,q_w_b_z,q_w_b_w
+```
+
+位置はm，クォータニオンはbodyからworldへの回転を表す．GTは互換性のため`roll_deg,pitch_deg,yaw_deg`による姿勢入力にも対応する．欠損・非有限値・ゼロクォータニオン・重複または逆順の時刻はエラーとする．`auto`は絶対時刻の桁数に基づく推定であり，相対時刻では単位を明示する．時刻オフセットとセンサ外部パラメータの補正は事前に行う．
+
+### Evaluation Rules
+
+- 推定時刻のうち指定区間とGT範囲に含まれるサンプルを使用する．有効な推定姿勢が2点以上必要である．区間端の推定姿勢は新しく生成しない．
+- GT位置は線形補間，GT姿勢はSLERPで補間する．外挿は行わない．
+- `none`は共通world座標系を前提とする．`initial`は最初の評価姿勢を一致させる一定の剛体変換を適用する．`se3`は評価区間全体の位置に最小二乗の剛体位置合わせを行い，姿勢にも同じ回転を適用する．スケールは変更しない．直線上など回転が一意に定まらない軌跡では`se3`を拒否する．
+- 位置誤差は推定−GT，姿勢誤差は`R_gt^-1 R_est`の回転角とする．オイラー角は表示にのみ使う．
+- 速度と角速度は推定とGTで同じ時間区間から計算する．角速度は相対回転の回転ベクトルを区間時間で割り，world座標系に揃えて差を取る．大きなサンプル欠落の区間も区間平均として扱うため，入力の記録周期を確認する．
+- 誤差の既定座標系は`gt_body`とする．位置は各姿勢時刻，速度誤差のbody変換は区間中点，角速度誤差のbody変換は区間始点の姿勢を用いる．速度・角速度CSVの代表時刻は区間中点とする．
+- 統計はサンプル等重みで，平均，母標準偏差，MAE，RMSE，最大絶対値を保存する．位置・速度・角速度は各成分とノルム，姿勢は回転角を集計する．時間重み付けは行わない．
+- ATE・RPE専用の指標は未実装である．位置合わせ方法を含め，実際の評価条件を併記して結果を比較する．
+
+### Outputs
+
+```text
+attempt_001/evaluation/odom_001/
+├── evaluation_config.yaml
+├── metadata.json
+├── pose_errors.csv
+├── motion_errors.csv
+├── statistics.csv
+└── plots/                   # --plot指定時
+```
+
+`pose_errors.csv`は位置・姿勢誤差と推定・GTの位置および表示用オイラー角，`motion_errors.csv`は速度・角速度誤差とworld座標系の推定・GT値を含む．誤差列の座標系は`evaluation_config.yaml`と`statistics.csv`に記録する．`metadata.json`は入力パス・SHA-256・実評価区間・サンプル数・位置合わせ変換を保存する．既存の出力ディレクトリは上書きしない．再評価時は新しい保存先を指定する．
+
+### Batch Evaluation
+
+多数のCSVを評価する場合は，対象一覧をYAMLに記述して一括実行できる．
+
+[config/evaluation_batch.yaml](config/evaluation_batch.yaml)のCSVパスと出力先，参照する[config/evaluation.yaml](config/evaluation.yaml)の`gt_csv`と評価条件を編集する．
+
+```yaml
+evaluation_config: evaluation.yaml
+output_dir: ../results/longcorridor
+trials:
+  - label: fastlio2_01
+    group: fastlio2
+    csv: ../data/fastlio2_01.csv
+  - label: fastlio2_02
+    group: fastlio2
+    csv: ../data/fastlio2_02.csv
+  - label: nvliom_01
+    group: nvliom
+    csv: ../data/nvliom_01.csv
+```
+
+```bash
+python3 scripts/evaluate_batch.py --config config/evaluation_batch.yaml --plot
+```
+
+- `--config`：対象一覧YAMLを指定（必須）．`evaluation_config`，`output_dir`，`trials`を記述する．
+- `--plot`：各試行の誤差等と比較結果のSVGを追加保存する．
+- `label`：一意な試行名であり，出力ディレクトリ名にも使用する．`/`，`\`，`.`，`..`は使用できない．
+- `group`：手法名．同一手法の反復試行に同じ名前を指定する．
+- `csv`：評価する推定軌跡CSV．各試行に`label`，`group`，`csv`を指定する．
+
+対象一覧内の相対パスは対象一覧YAMLの場所を基準に解決する．GTの相対パスは参照先の評価設定YAMLの場所を基準に解決する．全試行に共通の評価条件を適用し，開始前にファイルの存在とラベルの重複を検査する．
+
+出力先の`trials/<label>/`に各試行の評価結果を保存し，2試行以上なら`comparison/`に試行別・手法別統計を自動保存する．1試行の場合は比較を省略する．解決済みの入力一覧を`batch_config.yaml`，共通評価条件を`evaluation_settings.yaml`に保存する．既存の出力先は上書きしない．途中で評価または比較に失敗した場合は停止し，それまでの結果を残すため，再実行には新しい出力先を指定する．以下と同じ比較条件を適用するため，実評価区間が一致しない場合は比較を拒否する．
+
+### Compare Saved Trials
+
+```bash
+python3 scripts/compare_results.py \
+  /path/to/fastlio_trial1/evaluation/odom_001 \
+  /path/to/fastlio_trial2/evaluation/odom_001 \
+  /path/to/nvliom_trial1/evaluation/odom_001 \
+  --labels fastlio_1 fastlio_2 nvliom_1 \
+  --groups fastlio fastlio nvliom \
+  --output-dir /path/to/comparison \
+  --plot
+```
+
+- `--labels`：入力順の一意な試行名．省略時は入力パスを使う．
+- `--groups`：入力順の手法名．同じ手法の反復試行に同じ名前を指定する．省略時は試行名を使う．
+- `trial_statistics.csv`：試行ごとの全統計量．
+- `group_statistics.csv`：手法ごとの試行数，RMSEの平均・母標準偏差・最小・最大，MAEの平均．各試行を等重みで集計する．
+- `comparison_metadata.json`：入力一覧と比較条件．`--plot`指定時は試行別RMSEの`comparison.svg`も出力する．
+
+GTの内容，評価設定，実際に採用された先頭・末尾時刻，指標定義が異なる結果は比較を拒否する．複数手法を比較する際は同じ評価区間を設定する．記録時刻が異なり実評価区間が一致しない場合も拒否するため，現在は共通の端点を持つデータを使う必要がある．サンプル数や内部の記録周期は一致を要求しないため，微分誤差の比較では周期の違いにも留意する．
+
+### Tests
+
+```bash
+MPLCONFIGDIR=/tmp/slam-evaluation-mpl python3 -m unittest discover -s tests -v
+```

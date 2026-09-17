@@ -1,41 +1,56 @@
 #!/usr/bin/env python3
-"""Compute velocity and Euler angle rates from a completed odom CSV; optionally compare GT."""
+"""Evaluate one saved trajectory against GT, without ROS."""
 import argparse
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import pandas as pd
-
-from slam_logger.config import load_config
-from slam_logger.ground_truth import GroundTruth
-from slam_logger.rate_calculator import calculate_rates
+from slam_evaluation.evaluator import evaluate, load_settings
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('odom_csv', type=Path)
-    parser.add_argument('--config', help='YAML config with optional ground_truth.csv_path')
-    parser.add_argument('--gt', help='Override ground truth CSV (nanosecond timestamps)')
-    parser.add_argument('--plot', action='store_true', help='Also create a 9 x 2 PNG figure')
+    parser.add_argument('--config', help='Evaluation YAML or legacy logger YAML')
+    parser.add_argument('--gt', help='Ground truth CSV; overrides config')
+    parser.add_argument('--output-dir', type=Path, help='New directory; default: data/../evaluation/<CSV stem>')
+    parser.add_argument('--plot', action='store_true')
+    for name in ('estimate-time-unit', 'gt-time-unit'):
+        parser.add_argument('--' + name, choices=['s', 'ms', 'us', 'ns', 'auto'])
+    for name in ('time-min', 'time-max'):
+        parser.add_argument('--' + name, type=float, help='Seconds from GT start; applies to statistics and plots')
+    parser.add_argument('--alignment', choices=['none', 'initial', 'se3'])
+    for name in ('position-error-frame', 'linear-velocity-error-frame', 'angular-velocity-error-frame'):
+        parser.add_argument('--' + name, choices=['world', 'gt_body', 'odom_body'])
     args = parser.parse_args()
-    cfg = load_config(args.config) if args.config else {}
-    gt_path = args.gt or cfg.get('ground_truth', {}).get('csv_path')
-    gt = GroundTruth(gt_path) if gt_path else None
-    odom = pd.read_csv(args.odom_csv)
-    rates, angles, gt_pose = calculate_rates(odom, gt)
-    stem = args.odom_csv.stem
-    suffix = stem[5:] if stem.startswith('odom_') else stem
-    output = args.odom_csv.with_name('rate_error_' + suffix + '.csv')
-    rates.to_csv(output, index=False)
-    print('Saved {}'.format(output))
-    if args.plot:
-        from slam_logger.plotter import save_plot
-        image = args.odom_csv.with_name('trajectory_' + suffix + '.png')
-        save_plot(odom, rates, angles, gt_pose, image)
-        print('Saved {}'.format(image))
+    try:
+        config = load_settings(args.config)
+        for key in config:
+            value = getattr(args, 'gt' if key == 'gt_csv' else key, None)
+            if value is not None:
+                config[key] = value
+        if not config['gt_csv']:
+            restricted = ('output_dir', 'time_min', 'time_max', 'alignment', 'estimate_time_unit',
+                          'gt_time_unit', 'position_error_frame', 'linear_velocity_error_frame',
+                          'angular_velocity_error_frame')
+            legacy_config = args.config and 'odometry' in yaml.safe_load(Path(args.config).read_text())
+            if any(getattr(args, key) is not None for key in restricted) or (args.config and not legacy_config):
+                raise ValueError('GT is required for evaluation options; use --gt or gt_csv in config')
+            from slam_evaluation.legacy import evaluate_without_gt
+            evaluate_without_gt(args)
+            return
+        output = args.output_dir or args.odom_csv.resolve().parent.parent / 'evaluation' / args.odom_csv.stem
+        pose, motion, statistics, metadata = evaluate(args.odom_csv, output, config)
+        if args.plot:
+            from slam_evaluation.plotter import plot_errors
+            plot_errors(pose, motion, statistics, output / 'plots', metadata['gt_start_s'])
+        print(f'Saved evaluation: {output}')
+    except (ValueError, OSError, KeyError) as error:
+        parser.exit(2, f'Error: {error}\n')
 
 
 if __name__ == '__main__':

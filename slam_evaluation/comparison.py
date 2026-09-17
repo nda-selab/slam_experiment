@@ -1,0 +1,50 @@
+"""Compare compatible saved evaluations; preserve trial and group statistics."""
+import json
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+
+def compare(directories, output, labels=None, groups=None):
+    if len(directories) < 2:
+        raise ValueError('At least two evaluation directories are required')
+    labels = labels or [str(Path(path)) for path in directories]
+    groups = groups or labels
+    if len(labels) != len(directories) or len(groups) != len(directories) or len(set(labels)) != len(labels):
+        raise ValueError('Provide one unique label and one group per input')
+    tables, reference, metric_reference, sources = [], None, None, []
+    for directory, label, group in zip(directories, labels, groups):
+        directory = Path(directory)
+        config = yaml.safe_load((directory / 'evaluation_config.yaml').read_text())
+        metadata = json.loads((directory / 'metadata.json').read_text())
+        # Encoding units and file location do not change evaluation semantics.
+        signature = {key: value for key, value in config.items()
+                     if key not in ('gt_csv', 'estimate_time_unit', 'gt_time_unit')}
+        signature.update({key: metadata[key] for key in ('schema_version', 'gt_sha256', 'start_s', 'end_s',
+                                                         'statistics_weighting')})
+        if reference is not None and reference != signature:
+            raise ValueError(f'Incompatible settings, GT or actual evaluation interval: {directory}')
+        reference = signature
+        table = pd.read_csv(directory / 'statistics.csv')
+        identity = table[['metric', 'unit', 'frame']].to_dict('records')
+        if metric_reference is not None and identity != metric_reference:
+            raise ValueError(f'Incompatible metric schema: {directory}')
+        metric_reference = identity
+        table.insert(0, 'group', group)
+        table.insert(0, 'label', label)
+        tables.append(table)
+        sources.append(dict(directory=str(directory.resolve()), label=label, group=group))
+    trials = pd.concat(tables, ignore_index=True)
+    # Every trial has equal weight; sample counts are not pooled.
+    grouped = trials.groupby(['group', 'metric', 'unit', 'frame'], sort=False)
+    summary = grouped.agg(trial_count=('rmse', 'size'), rmse_mean=('rmse', 'mean'),
+                          rmse_std=('rmse', lambda x: x.std(ddof=0)),
+                          rmse_min=('rmse', 'min'), rmse_max=('rmse', 'max'),
+                          mae_mean=('mae', 'mean')).reset_index()
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    trials.to_csv(output / 'trial_statistics.csv', index=False)
+    summary.to_csv(output / 'group_statistics.csv', index=False)
+    (output / 'comparison_metadata.json').write_text(json.dumps(dict(inputs=sources, compatibility=reference), indent=2) + '\n')
+    return trials, summary

@@ -1,0 +1,13 @@
+# Relative GT paths are resolved relative to this YAML file.
+gt_csv: null
+estimate_time_unit: s
+gt_time_unit: ns
+# Seconds from the first GT timestamp. These bounds affect metrics AND plots.
+time_min: null
+time_max: null
+# none: shared world frame; initial: match first evaluated pose;
+# se3: rigid least-squares position alignment over the evaluated interval (no scale).
+alignment: none
+position_error_frame: gt_body
+linear_velocity_error_frame: gt_body
+angular_velocity_error_frame: gt_body
