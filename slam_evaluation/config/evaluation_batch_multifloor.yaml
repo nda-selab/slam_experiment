@@ -1,6 +1,11 @@
-# Set gt_csv in evaluation.yaml before running.
 # All paths below are relative to this YAML file.
 evaluation_config: evaluation.yaml
+gt_csv: /home/yozefu03/data/SubTMRS_multifloor/ground_truth_path.csv
+estimate_time_unit: s
+gt_time_unit: ns
+# Seconds from the first GT timestamp; applies to metrics and plots.
+time_min: null
+time_max: null
 output_dir: ../../results/multifloor
 trials:
   - label: fastlio2_001
@@ -14,10 +19,10 @@ trials:
     csv: /home/yozefu03/data/fast_lio/subtmrs/MF_fastlio_03.csv
   - label: fastlio2_004
     group: fastlio2
-    csv: /home/yozefu03/data/fast_lio/subtmrs/MF_fastlio_05.csv
+    csv: /home/yozefu03/data/fast_lio/subtmrs/MF_fastlio_04.csv
   - label: fastlio2_005
     group: fastlio2
-    csv: /home/yozefu03/data/fast_lio/subtmrs/MF_fastlio_06.csv
+    csv: /home/yozefu03/data/fast_lio/subtmrs/MF_fastlio_05.csv
 
   - label: nvliom_001
     group: nvliom
@@ -37,17 +42,16 @@ trials:
 
   - label: voxelmap_001
     group: voxelmap
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_001/data
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_001/data/odom_001.csv
   - label: voxelmap_002
     group: voxelmap
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_002/data
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_002/data/odom_001.csv
   - label: voxelmap_003
     group: voxelmap
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_003/data
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_003/data/odom_001.csv
   - label: voxelmap_004
     group: voxelmap
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_004/data
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_004/data/odom_001.csv
   - label: voxelmap_005
     group: voxelmap
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_005/data
-
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_005/data/odom_001.csv

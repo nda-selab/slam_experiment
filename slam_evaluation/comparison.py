@@ -5,6 +5,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+MIN_COMMON_INTERVAL_FRACTION = 0.99
+
 
 def compare(directories, output, labels=None, groups=None):
     if len(directories) < 2:
@@ -13,7 +15,7 @@ def compare(directories, output, labels=None, groups=None):
     groups = groups or labels
     if len(labels) != len(directories) or len(groups) != len(directories) or len(set(labels)) != len(labels):
         raise ValueError('Provide one unique label and one group per input')
-    tables, reference, metric_reference, sources = [], None, None, []
+    tables, reference, metric_reference, sources, intervals = [], None, None, [], []
     for directory, label, group in zip(directories, labels, groups):
         directory = Path(directory)
         config = yaml.safe_load((directory / 'evaluation_config.yaml').read_text())
@@ -21,10 +23,10 @@ def compare(directories, output, labels=None, groups=None):
         # Encoding units and file location do not change evaluation semantics.
         signature = {key: value for key, value in config.items()
                      if key not in ('gt_csv', 'estimate_time_unit', 'gt_time_unit')}
-        signature.update({key: metadata[key] for key in ('schema_version', 'gt_sha256', 'start_s', 'end_s',
+        signature.update({key: metadata[key] for key in ('schema_version', 'gt_sha256',
                                                          'statistics_weighting')})
         if reference is not None and reference != signature:
-            raise ValueError(f'Incompatible settings, GT or actual evaluation interval: {directory}')
+            raise ValueError(f'Incompatible settings or GT: {directory}')
         reference = signature
         table = pd.read_csv(directory / 'statistics.csv')
         identity = table[['metric', 'unit', 'frame']].to_dict('records')
@@ -34,7 +36,17 @@ def compare(directories, output, labels=None, groups=None):
         table.insert(0, 'group', group)
         table.insert(0, 'label', label)
         tables.append(table)
-        sources.append(dict(directory=str(directory.resolve()), label=label, group=group))
+        intervals.append((metadata['start_s'], metadata['end_s']))
+        sources.append(dict(directory=str(directory.resolve()), label=label, group=group,
+                            start_s=metadata['start_s'], end_s=metadata['end_s']))
+    union_start = min(start for start, _ in intervals)
+    union_end = max(end for _, end in intervals)
+    common_start = max(start for start, _ in intervals)
+    common_end = min(end for _, end in intervals)
+    common_fraction = max(0.0, common_end - common_start) / (union_end - union_start)
+    if common_fraction < MIN_COMMON_INTERVAL_FRACTION:
+        raise ValueError(f'Incompatible actual evaluation intervals: common coverage '
+                         f'{common_fraction:.1%} is below {MIN_COMMON_INTERVAL_FRACTION:.0%}')
     trials = pd.concat(tables, ignore_index=True)
     # Every trial has equal weight; sample counts are not pooled.
     grouped = trials.groupby(['group', 'metric', 'unit', 'frame'], sort=False)
@@ -46,5 +58,10 @@ def compare(directories, output, labels=None, groups=None):
     output.mkdir(parents=True, exist_ok=False)
     trials.to_csv(output / 'trial_statistics.csv', index=False)
     summary.to_csv(output / 'group_statistics.csv', index=False)
-    (output / 'comparison_metadata.json').write_text(json.dumps(dict(inputs=sources, compatibility=reference), indent=2) + '\n')
+    interval_coverage = dict(common_start_s=common_start, common_end_s=common_end,
+                             union_start_s=union_start, union_end_s=union_end,
+                             common_fraction=common_fraction,
+                             minimum_common_fraction=MIN_COMMON_INTERVAL_FRACTION)
+    (output / 'comparison_metadata.json').write_text(json.dumps(dict(
+        inputs=sources, compatibility=reference, interval_coverage=interval_coverage), indent=2) + '\n')
     return trials, summary

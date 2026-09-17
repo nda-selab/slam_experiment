@@ -49,10 +49,14 @@ class EvaluationTests(unittest.TestCase):
             write_csv(root / 'gt.csv', trajectory([0, 1, 2]), 1e9)
             for index, offset in enumerate([1, 3]):
                 write_csv(root / f'est{index}.csv', trajectory([0, 1, 2],
-                          position=[[offset, 0, 0], [1 + offset, 0, 0], [2 + offset, 0, 0]]))
-            (config_dir / 'settings.yaml').write_text('gt_csv: ../gt.csv\n')
-            manifest = dict(evaluation_config='settings.yaml', output_dir='../output', trials=[
-                dict(label=f'trial{index}', group='method', csv=f'../est{index}.csv') for index in range(2)])
+                          position=[[offset, 0, 0], [1 + offset, 0, 0], [2 + offset, 0, 0]]),
+                          1000 if index == 1 else 1)
+            (config_dir / 'settings.yaml').write_text('alignment: none\n')
+            manifest = dict(evaluation_config='settings.yaml', gt_csv='../gt.csv',
+                            estimate_time_unit='s', gt_time_unit='ns', time_min=0, time_max=2,
+                            output_dir='../output', trials=[
+                dict(label=f'trial{index}', group='method', csv=f'../est{index}.csv',
+                     **({'estimate_time_unit': 'ms'} if index == 1 else {})) for index in range(2)])
             path = config_dir / 'batch.yaml'
             path.write_text(yaml.safe_dump(manifest))
             result = subprocess.run([sys.executable, str(ROOT / 'slam_evaluation/cli_batch.py'),
@@ -65,6 +69,14 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual((row.trial_count, row.rmse_mean, row.rmse_std), (2, 2, 1))
             self.assertTrue((root / 'output/comparison/comparison.svg').is_file())
             self.assertEqual(len(list((root / 'output/trials/trial0/plots').glob('*.svg'))), 7)
+            saved = yaml.safe_load((root / 'output/batch_config.yaml').read_text())
+            self.assertEqual(saved['gt_csv'], str(root / 'gt.csv'))
+            self.assertEqual(saved['trials'][1]['estimate_time_unit'], 'ms')
+            settings = yaml.safe_load((root / 'output/evaluation_settings.yaml').read_text())
+            self.assertEqual(settings['gt_csv'], str(root / 'gt.csv'))
+            self.assertEqual((settings['time_min'], settings['time_max']), (0, 2))
+            trial_settings = yaml.safe_load((root / 'output/trials/trial1/evaluation_config.yaml').read_text())
+            self.assertEqual(trial_settings['estimate_time_unit'], 'ms')
             with self.assertRaisesRegex(ValueError, 'already exists'):
                 evaluate_batch(path)
 
@@ -73,10 +85,31 @@ class EvaluationTests(unittest.TestCase):
             root = Path(directory)
             write_csv(root / 'gt.csv', trajectory([0, 1, 2]), 1e9)
             write_csv(root / 'est.csv', trajectory([0, 1, 2]))
-            (root / 'settings.yaml').write_text('gt_csv: gt.csv\n')
+            (root / 'settings.yaml').write_text(
+                'gt_csv: missing_common_gt.csv\nestimate_time_unit: ms\n'
+                'gt_time_unit: s\ntime_min: 100\n')
             trial = dict(label='trial', group='method', csv='est.csv')
-            manifest = dict(evaluation_config='settings.yaml', output_dir='output', trials=[trial])
+            manifest = dict(evaluation_config='settings.yaml', gt_csv='gt.csv',
+                            estimate_time_unit='s', gt_time_unit='ns', time_min=None, time_max=None,
+                            output_dir='output', trials=[trial])
             path = root / 'batch.yaml'
+            path.write_text(yaml.safe_dump({key: value for key, value in manifest.items() if key != 'gt_csv'}))
+            with self.assertRaisesRegex(ValueError, 'requires exactly'):
+                evaluate_batch(path)
+            for invalid_gt in (None, 'missing.csv'):
+                path.write_text(yaml.safe_dump(dict(manifest, gt_csv=invalid_gt)))
+                with self.assertRaisesRegex(ValueError, 'gt_csv'):
+                    evaluate_batch(path)
+                self.assertFalse((root / 'output').exists())
+            for change, message in [({'estimate_time_unit': 'minutes'}, 'estimate_time_unit'),
+                                    ({'gt_time_unit': 'minutes'}, 'gt_time_unit'),
+                                    ({'time_min': 2, 'time_max': 1}, 'time_min'),
+                                    ({'trials': [dict(trial, estimate_time_unit='minutes')]},
+                                     'estimate_time_unit')]:
+                path.write_text(yaml.safe_dump(dict(manifest, **change)))
+                with self.assertRaisesRegex(ValueError, message):
+                    evaluate_batch(path)
+                self.assertFalse((root / 'output').exists())
             for trials, message in [([], 'non-empty list'), ([trial, trial], 'Duplicate'),
                                     ([trial, dict(trial, label='second', csv='missing.csv')], 'does not exist'),
                                     ([dict(trial, label='../outside')], 'directory name'),
@@ -182,6 +215,12 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual((row.trial_count, row.rmse_mean, row.rmse_std), (2, 2, 1))
             metadata_path = root / 'eval1/metadata.json'
             metadata = json.loads(metadata_path.read_text())
+            metadata['start_s'] = 0.005
+            metadata['end_s'] = 1.995
+            metadata_path.write_text(json.dumps(metadata))
+            compare([root / 'eval0', root / 'eval1'], root / 'small_endpoint_offset')
+            coverage = json.loads((root / 'small_endpoint_offset/comparison_metadata.json').read_text())
+            self.assertGreaterEqual(coverage['interval_coverage']['common_fraction'], 0.99)
             metadata['end_s'] = 1
             metadata_path.write_text(json.dumps(metadata))
             with self.assertRaisesRegex(ValueError, 'Incompatible'):

@@ -1,4 +1,5 @@
-"""Evaluate a YAML trial list with shared settings and compare the results."""
+"""Evaluate a YAML trial list with sequence settings and compare the results."""
+import math
 from pathlib import Path
 
 import yaml
@@ -6,13 +7,17 @@ import yaml
 from .comparison import compare
 from .evaluator import evaluate, load_settings
 
+TIME_UNITS = {'s', 'ms', 'us', 'ns', 'auto'}
+
 
 def load_batch(path):
     path = Path(path).expanduser().resolve()
     document = yaml.safe_load(path.read_text())
-    required = {'evaluation_config', 'output_dir', 'trials'}
+    required = {'evaluation_config', 'gt_csv', 'estimate_time_unit', 'gt_time_unit',
+                'time_min', 'time_max', 'output_dir', 'trials'}
     if not isinstance(document, dict) or set(document) != required:
-        raise ValueError('Batch YAML requires exactly evaluation_config, output_dir and trials')
+        raise ValueError('Batch YAML requires exactly evaluation_config, gt_csv, '
+                         'estimate_time_unit, gt_time_unit, time_min, time_max, output_dir and trials')
 
     def resolve(value, field):
         if not isinstance(value, str) or not value.strip():
@@ -21,8 +26,24 @@ def load_batch(path):
 
     settings_path = resolve(document['evaluation_config'], 'evaluation_config')
     settings = load_settings(settings_path)
-    if not settings['gt_csv'] or not Path(settings['gt_csv']).is_file():
-        raise ValueError('evaluation_config must specify an existing gt_csv')
+    gt_path = resolve(document['gt_csv'], 'gt_csv')
+    if not gt_path.is_file():
+        raise ValueError(f'gt_csv does not exist: {gt_path}')
+    settings['gt_csv'] = str(gt_path)
+    for key in ('estimate_time_unit', 'gt_time_unit'):
+        value = document[key]
+        if not isinstance(value, str) or value not in TIME_UNITS:
+            raise ValueError(f'{key} must be s, ms, us, ns or auto')
+        settings[key] = value
+    for key in ('time_min', 'time_max'):
+        value = document[key]
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))
+                                  or not math.isfinite(value)):
+            raise ValueError(f'{key} must be a finite number or null')
+        settings[key] = value
+    if settings['time_min'] is not None and settings['time_max'] is not None:
+        if settings['time_min'] >= settings['time_max']:
+            raise ValueError('time_min must be smaller than time_max')
     output = resolve(document['output_dir'], 'output_dir')
     if output.exists():
         raise ValueError(f'Output directory already exists: {output}')
@@ -31,8 +52,9 @@ def load_batch(path):
         raise ValueError('trials must be a non-empty list')
     trials, labels = [], set()
     for index, trial in enumerate(supplied, 1):
-        if not isinstance(trial, dict) or set(trial) != {'label', 'group', 'csv'}:
-            raise ValueError(f'Trial {index} requires exactly label, group and csv')
+        if (not isinstance(trial, dict) or not {'label', 'group', 'csv'} <= set(trial)
+                or set(trial) - {'label', 'group', 'csv', 'estimate_time_unit'}):
+            raise ValueError(f'Trial {index} requires label, group, csv and optionally estimate_time_unit')
         label, group = trial['label'], trial['group']
         if (not isinstance(label, str) or not label.strip() or label in ('.', '..')
                 or '/' in label or '\\' in label):
@@ -41,11 +63,18 @@ def load_batch(path):
             raise ValueError(f'Duplicate trial label: {label}')
         if not isinstance(group, str) or not group.strip():
             raise ValueError(f'Trial {index}: group must be a non-empty string')
+        if ('estimate_time_unit' in trial and
+                (not isinstance(trial['estimate_time_unit'], str)
+                 or trial['estimate_time_unit'] not in TIME_UNITS)):
+            raise ValueError(f'Trial {index}: estimate_time_unit must be s, ms, us, ns or auto')
         csv = resolve(trial['csv'], f'Trial {label} csv')
         if not csv.is_file():
             raise ValueError(f'Trial {label}: CSV does not exist: {csv}')
         labels.add(label)
-        trials.append(dict(label=label, group=group, csv=str(csv)))
+        resolved_trial = dict(label=label, group=group, csv=str(csv))
+        if 'estimate_time_unit' in trial:
+            resolved_trial['estimate_time_unit'] = trial['estimate_time_unit']
+        trials.append(resolved_trial)
     return settings, output, trials
 
 
@@ -55,12 +84,18 @@ def evaluate_batch(path, plot=False):
     (output / 'evaluation_settings.yaml').write_text(yaml.safe_dump(settings, sort_keys=False))
     (output / 'batch_config.yaml').write_text(yaml.safe_dump(dict(
         evaluation_config='evaluation_settings.yaml',
+        gt_csv=settings['gt_csv'],
+        estimate_time_unit=settings['estimate_time_unit'],
+        gt_time_unit=settings['gt_time_unit'],
+        time_min=settings['time_min'], time_max=settings['time_max'],
         output_dir=str(output), trials=trials), sort_keys=False))
     directories = []
     for trial in trials:
         directory = output / 'trials' / trial['label']
         try:
-            pose, motion, statistics, metadata = evaluate(trial['csv'], directory, settings)
+            trial_settings = {**settings, 'estimate_time_unit': trial.get(
+                'estimate_time_unit', settings['estimate_time_unit'])}
+            pose, motion, statistics, metadata = evaluate(trial['csv'], directory, trial_settings)
             if plot:
                 from .plotter import plot_errors
                 plot_errors(pose, motion, statistics, directory / 'plots', metadata['gt_start_s'])

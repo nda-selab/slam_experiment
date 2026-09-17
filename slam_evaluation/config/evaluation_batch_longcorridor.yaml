@@ -1,6 +1,11 @@
-# Set gt_csv in evaluation.yaml before running.
 # All paths below are relative to this YAML file.
 evaluation_config: evaluation.yaml
+gt_csv: /home/yozefu03/data/SubTMRS_longCorridor/ground_truth_path.csv
+estimate_time_unit: s
+gt_time_unit: ns
+# Seconds from the first GT timestamp; applies to metrics and plots.
+time_min: null
+time_max: null
 output_dir: ../../results/longcorridor
 trials:
   - label: fastlio2_001
