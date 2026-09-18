@@ -32,7 +32,7 @@ python3 -m pip install -e .
 
 | フォルダ | 役割 |
 |---|---|
-| [slam_experiment](slam_experiment/README.md) | 共通・条件別YAML，実験の起動と反復制御 |
+| [slam_experiment](slam_experiment/README.md) | CLIで条件を選択し，実験を起動・反復制御 |
 | [slam_logger](slam_logger/README.md) | SLAM別YAML，Odometry記録と任意の監視 |
 | [slam_evaluation](slam_evaluation/README.md) | 評価YAML，単一・一括評価と結果比較 |
 | `tests/` | 各機能のテスト |
@@ -46,8 +46,8 @@ python3 -m pip install -e .
 リポジトリのルートから実行する．設定内のROSワークスペースとbagファイルのパスは実行環境に合わせて変更する．
 
 ```bash
-python3 slam_experiment/cli.py --config slam_experiment/config/longcorridor_fastlio2.yaml --dry-run
-python3 slam_experiment/cli.py --config slam_experiment/config/longcorridor_fastlio2.yaml
+python3 slam_experiment/cli.py --slam fastlio2 --bag longcorridor --dry-run
+python3 slam_experiment/cli.py --slam fastlio2 --bag longcorridor --augmentation spot
 ```
 
 インストール後は`slam-experiment`コマンドも使用できる．loggerの単独起動と保存済み軌跡の評価・比較は各機能のREADMEを参照する．

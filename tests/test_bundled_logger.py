@@ -24,7 +24,7 @@ class BundledLoggerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='logger integration ') as directory:
             try:
                 os.chdir(directory)
-                for path in sorted((ROOT / 'slam_experiment/config').glob('*_*.yaml')):
+                for path in sorted((ROOT / 'slam_experiment/config/experiment').glob('*.yaml')):
                     if path.name == 'evaluation_batch.yaml':
                         continue  # Offline evaluation has a separate configuration schema.
                     with self.subTest(condition=path.name):
