@@ -2,7 +2,11 @@ ros:
   setup_scripts:
   - ~/ws_preprocess/ws_augslam/devel/setup.bash
 preprocess:
+  node_name: cloud_augmenter_geometry
+  param_files:
+  - ~/ws_preprocess/ws_augslam/src/augslam/config/common.yaml
+  - ~/ws_preprocess/ws_augslam/src/augslam/config/geometry.yaml
   command:
-  - roslaunch
-  - '{repo_root}/slam_experiment/launch/augslam_preprocess.launch'
-  - method:=geometry
+  - rosrun
+  - augslam
+  - cloud_augmenter_geometry

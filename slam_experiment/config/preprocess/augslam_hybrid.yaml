@@ -2,7 +2,11 @@ ros:
   setup_scripts:
   - ~/ws_preprocess/ws_augslam/devel/setup.bash
 preprocess:
+  node_name: cloud_augmenter_hybrid
+  param_files:
+  - ~/ws_preprocess/ws_augslam/src/augslam/config/common.yaml
+  - ~/ws_preprocess/ws_augslam/src/augslam/config/hybrid.yaml
   command:
-  - roslaunch
-  - '{repo_root}/slam_experiment/launch/augslam_preprocess.launch'
-  - method:=hybrid
+  - rosrun
+  - augslam
+  - cloud_augmenter_hybrid

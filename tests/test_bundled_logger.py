@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import yaml
 
-from slam_experiment.settings import load_config
+from slam_experiment.settings import compose_config
 from slam_experiment.runner import ExperimentRunner
 from slam_logger.settings import load_config as load_logger_config
 
@@ -24,11 +24,11 @@ class BundledLoggerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='logger integration ') as directory:
             try:
                 os.chdir(directory)
-                for path in sorted((ROOT / 'slam_experiment/config/experiment').glob('*.yaml')):
-                    if path.name == 'evaluation_batch.yaml':
-                        continue  # Offline evaluation has a separate configuration schema.
-                    with self.subTest(condition=path.name):
-                        config = load_config(path)
+                for bag, slam in (('longcorridor', 'fastlio2'), ('longcorridor', 'nvliom'),
+                                  ('multifloor', 'fastlio2'), ('multifloor', 'nvliom'),
+                                  ('multifloor', 'voxelmap')):
+                    with self.subTest(bag=bag, slam=slam):
+                        config = compose_config('velodyne', slam, bag)
                         config['ros']['setup_scripts'] = []
                         config['experiment']['result_root'] = directory
                         runner = ExperimentRunner(config, repeat_override=2, dry_run=True)

@@ -1,6 +1,6 @@
 experiment:
   result_root: ~/Evaluation/experiment_results
-  required_successes: 10
+  required_successes: 5
   max_failures: 5
   max_bag_duration_s: null
   poll_interval_s: 0.5

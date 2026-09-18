@@ -13,22 +13,6 @@ CONFIG_DIR = Path(__file__).resolve().parents[1] / "slam_experiment/config"
 
 
 class ConfigCompositionTests(unittest.TestCase):
-    def test_legacy_experiments_resolve_all_components(self):
-        paths = sorted((CONFIG_DIR / "experiment").glob("*.yaml"))
-        self.assertEqual(len(paths), 5)
-
-        for path in paths:
-            with self.subTest(condition=path.name):
-                config = load_config(path)
-                self.assertEqual(config["experiment"]["name"], path.stem)
-                self.assertEqual(config["ros"]["setup_scripts"][0], "/opt/ros/noetic/setup.bash")
-                self.assertEqual(len(config["ros"]["setup_scripts"]),
-                                 len(set(config["ros"]["setup_scripts"])))
-                for section in ("sensor", "slam", "logger", "bag"):
-                    self.assertTrue(config[section]["command"])
-
-                self.assertNotIn("preprocess", config)
-
     def test_cli_selections_compose_supported_conditions(self):
         for bag, slams in (("longcorridor", ("fastlio2", "nvliom")),
                            ("multifloor", ("fastlio2", "nvliom", "voxelmap"))):
@@ -41,14 +25,13 @@ class ConfigCompositionTests(unittest.TestCase):
                         self.assertEqual(config["experiment"]["name"],
                                          f"{bag}_{slam}" + ("" if augmentation == "none" else
                                                            f"_augslam_{augmentation}"))
-                        self.assertEqual(config["experiment"]["required_successes"],
-                                         5 if slam == "voxelmap" else 10)
+                        self.assertEqual(config["experiment"]["required_successes"], 5)
                         self.assertEqual(config["_selection"]["augmentation"], augmentation)
                         self.assertEqual("preprocess" in config, augmentation != "none")
                         if augmentation != "none":
                             self.assertTrue(config["slam"]["command"][1].endswith("_augslam.launch"))
-                            self.assertEqual("mark_intensity:=false" in config["preprocess"]["command"],
-                                             slam == "nvliom")
+                            self.assertNotIn("mark_intensity", config["preprocess"].get("params", {}))
+                            self.assertEqual(config["preprocess"]["command"][:2], ["rosrun", "augslam"])
 
         with self.assertRaisesRegex(ValueError, "Unsupported experiment selection"):
             compose_config("velodyne", "voxelmap", "longcorridor")
@@ -68,8 +51,12 @@ class ConfigCompositionTests(unittest.TestCase):
             runner = ExperimentRunner(config, repeat_override=1, dry_run=True)
             self.assertEqual(runner.run(), 0)
             metadata = yaml.safe_load((runner.session_dir / "attempt_001/metadata.yaml").read_text())
-            self.assertIn("method:=geometry", metadata["commands"]["preprocess"])
-            self.assertIn("mark_intensity:=false", metadata["commands"]["preprocess"])
+            self.assertEqual(metadata["commands"]["preprocess"],
+                             ["rosrun", "augslam", "cloud_augmenter_geometry"])
+            self.assertFalse(any(c[:2] == ["rosparam", "set"]
+                                 for c in metadata["commands"]["preprocess_params"]))
+            self.assertEqual(len([c for c in metadata["commands"]["preprocess_params"]
+                                  if c[:2] == ["rosparam", "load"]]), 2)
             self.assertTrue(metadata["commands"]["slam"][1].endswith("nvliom_multifloor_augslam.launch"))
             self.assertIn(str(CONFIG_DIR / "preprocess/augslam_geometry.yaml"),
                           metadata["included_config_files"])

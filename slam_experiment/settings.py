@@ -127,8 +127,6 @@ def compose_config(sensor, slam, bag, augmentation="none"):
     name = f"{bag}_{slam}"
     if augmentation != "none":
         name += f"_augslam_{augmentation}"
-        if slam == "nvliom":
-            config["preprocess"]["command"].append("mark_intensity:=false")
     config["experiment"]["name"] = name
     config["_config_path"] = None
     config["_common_config_path"] = str(components[0])

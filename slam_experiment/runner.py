@@ -87,6 +87,7 @@ class ExperimentRunner:
 
         sensor_cmd = self._get_optional_command("sensor", variables)
         preprocess_cmd = self._get_optional_command("preprocess", variables)
+        preprocess_params = self._preprocess_parameter_commands()
         slam_cmd = expand_command(self.config["slam"]["command"], variables)
         logger_cmd = expand_command(self.config["logger"]["command"], variables)
         bag_cmd = expand_command(self.config["bag"]["command"], variables)
@@ -111,6 +112,7 @@ class ExperimentRunner:
             "commands": {
                 "sensor": sensor_cmd,
                 "preprocess": preprocess_cmd,
+                "preprocess_params": preprocess_params,
                 "slam": slam_cmd,
                 "logger": logger_cmd,
                 "bag": bag_cmd,
@@ -132,6 +134,8 @@ class ExperimentRunner:
             if sensor_cmd:
                 print("  SENSOR:", " ".join(sensor_cmd))
             if preprocess_cmd:
+                for command in preprocess_params:
+                    print("  PREPROCESS PARAM:", " ".join(command))
                 print("  PREPROCESS:", " ".join(preprocess_cmd))
             print("  SLAM  :", " ".join(slam_cmd))
             print("  LOGGER:", " ".join(logger_cmd))
@@ -182,6 +186,7 @@ class ExperimentRunner:
                     raise RuntimeError(reason)
 
             if preprocess is not None:
+                self._run_parameter_commands(preprocess_params, env)
                 preprocess.start()
                 if not self._wait_startup(preprocess, self.preprocess_delay):
                     reason = "preprocess_exited_during_startup"
@@ -289,6 +294,37 @@ class ExperimentRunner:
         if not section_cfg or not section_cfg.get("command"):
             return None
         return expand_command(section_cfg["command"], variables)
+
+    def _preprocess_parameter_commands(self):
+        config = self.config.get("preprocess", {})
+        files = config.get("param_files", [])
+        params = config.get("params", {})
+        if not files and not params:
+            return []
+
+        node_name = config.get("node_name")
+        if not node_name or not isinstance(files, list) or not isinstance(params, dict):
+            raise ValueError("preprocess parameters require node_name, param_files list, and params mapping")
+
+        namespace = "/" + str(node_name).strip("/")
+        commands = [["rosparam", "load", expand_arg(path), namespace] for path in files]
+        for key, value in params.items():
+            if not isinstance(value, (str, int, float, bool)):
+                raise ValueError(f"preprocess.params.{key} must be a scalar")
+            value_text = str(value).lower() if isinstance(value, bool) else str(value)
+            commands.append(["rosparam", "set", f"{namespace}/{key}", value_text])
+        return commands
+
+    @staticmethod
+    def _run_parameter_commands(commands, env):
+        for command in commands:
+            result = subprocess.run(
+                command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, timeout=10.0, check=False,
+            )
+            if result.returncode != 0:
+                message = result.stderr.strip() or result.stdout.strip()
+                raise RuntimeError(f"Failed to set preprocess parameters: {message}")
 
     def _build_ros_env(self):
         env = os.environ.copy()
