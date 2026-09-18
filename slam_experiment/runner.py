@@ -27,6 +27,7 @@ class ExperimentRunner:
 
         startup = config.get("startup", {})
         self.sensor_delay = float(startup.get("sensor_delay_s", 1.0))
+        self.preprocess_delay = float(startup.get("preprocess_delay_s", 1.0))
         self.slam_delay = float(startup.get("slam_delay_s", 5.0))
         self.logger_delay = float(startup.get("logger_delay_s", 1.0))
 
@@ -85,6 +86,7 @@ class ExperimentRunner:
         }
 
         sensor_cmd = self._get_optional_command("sensor", variables)
+        preprocess_cmd = self._get_optional_command("preprocess", variables)
         slam_cmd = expand_command(self.config["slam"]["command"], variables)
         logger_cmd = expand_command(self.config["logger"]["command"], variables)
         bag_cmd = expand_command(self.config["bag"]["command"], variables)
@@ -100,6 +102,7 @@ class ExperimentRunner:
             "timing": {
                 "poll_interval_s": self.poll_interval,
                 "sensor_delay_s": self.sensor_delay,
+                "preprocess_delay_s": self.preprocess_delay,
                 "slam_delay_s": self.slam_delay,
                 "logger_delay_s": self.logger_delay,
                 "post_bag_delay_s": self.post_bag_delay,
@@ -107,12 +110,15 @@ class ExperimentRunner:
             },
             "commands": {
                 "sensor": sensor_cmd,
+                "preprocess": preprocess_cmd,
                 "slam": slam_cmd,
                 "logger": logger_cmd,
                 "bag": bag_cmd,
             },
             "config_file": self.config["_config_path"],
             "common_config_file": self.config.get("_common_config_path"),
+            "included_config_files": self.config.get("_included_config_paths", []),
+            "selection": self.config.get("_selection"),
         }
         self._write_yaml(trial_dir / "metadata.yaml", metadata)
 
@@ -125,6 +131,8 @@ class ExperimentRunner:
             print("  ROS   :", f"/use_sim_time={str(self.use_sim_time).lower()}")
             if sensor_cmd:
                 print("  SENSOR:", " ".join(sensor_cmd))
+            if preprocess_cmd:
+                print("  PREPROCESS:", " ".join(preprocess_cmd))
             print("  SLAM  :", " ".join(slam_cmd))
             print("  LOGGER:", " ".join(logger_cmd))
             print("  BAG   :", " ".join(bag_cmd))
@@ -149,6 +157,11 @@ class ExperimentRunner:
             if sensor_cmd
             else None
         )
+        preprocess = (
+            ManagedProcess("preprocess", preprocess_cmd, trial_dir / "preprocess.log", env=env)
+            if preprocess_cmd
+            else None
+        )
         slam = ManagedProcess("slam", slam_cmd, trial_dir / "slam.log", env=env)
         logger = ManagedProcess("logger", logger_cmd, trial_dir / "logger.log", env=env)
         bag = ManagedProcess("bag", bag_cmd, trial_dir / "rosbag.log", env=env)
@@ -168,6 +181,12 @@ class ExperimentRunner:
                     reason = "sensor_exited_during_startup"
                     raise RuntimeError(reason)
 
+            if preprocess is not None:
+                preprocess.start()
+                if not self._wait_startup(preprocess, self.preprocess_delay):
+                    reason = "preprocess_exited_during_startup"
+                    raise RuntimeError(reason)
+
             slam.start()
             if not self._wait_startup(slam, self.slam_delay):
                 reason = "slam_exited_during_startup"
@@ -184,6 +203,10 @@ class ExperimentRunner:
             while True:
                 if sensor is not None and not sensor.is_running():
                     reason = "sensor_exited"
+                    break
+
+                if preprocess is not None and not preprocess.is_running():
+                    reason = "preprocess_exited"
                     break
 
                 if not slam.is_running():
@@ -219,15 +242,18 @@ class ExperimentRunner:
             bag.stop()
 
             if status == "success" and reason == "rosbag_finished":
-                drain_reason = self._wait_post_bag_processing(sensor, slam, logger)
+                drain_reason = self._wait_post_bag_processing(sensor, preprocess, slam, logger)
                 if drain_reason is not None:
                     status = "failed"
                     reason = drain_reason
 
+            slam.stop()
+
+            if preprocess is not None:
+                preprocess.stop()
+
             if sensor is not None:
                 sensor.stop()
-
-            slam.stop()
 
             if self.logger_shutdown_delay > 0.0 and logger.is_running():
                 time.sleep(self.logger_shutdown_delay)
@@ -246,6 +272,7 @@ class ExperimentRunner:
             duration_s=round(time.monotonic() - start_monotonic, 3),
             return_codes={
                 "sensor": None if sensor is None else sensor.returncode,
+                "preprocess": None if preprocess is None else preprocess.returncode,
                 "slam": slam.returncode,
                 "logger": logger.returncode,
                 "bag": bag.returncode,
@@ -369,7 +396,7 @@ class ExperimentRunner:
 
         return process.is_running()
 
-    def _wait_post_bag_processing(self, sensor, slam, logger):
+    def _wait_post_bag_processing(self, sensor, preprocess, slam, logger):
         if self.post_bag_delay <= 0.0:
             return None
 
@@ -378,6 +405,9 @@ class ExperimentRunner:
         while time.monotonic() < deadline:
             if sensor is not None and not sensor.is_running():
                 return "sensor_exited_after_rosbag"
+
+            if preprocess is not None and not preprocess.is_running():
+                return "preprocess_exited_after_rosbag"
 
             if not slam.is_running():
                 return "slam_exited_after_rosbag"

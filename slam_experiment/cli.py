@@ -6,15 +6,22 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from slam_experiment.settings import load_config
+from slam_experiment.settings import compose_config, load_config
 from slam_experiment.runner import ExperimentRunner
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Repeat SLAM + logger + rosbag experiments automatically."
     )
-    parser.add_argument("--config", required=True, help="Experiment YAML configuration file.")
+    parser.add_argument("--config", help="Existing experiment YAML configuration file.")
+    parser.add_argument("--sensor", choices=("velodyne",), help="Sensor to use (default: velodyne).")
+    parser.add_argument("--slam", choices=("fastlio2", "nvliom", "voxelmap"), help="SLAM to use.")
+    parser.add_argument("--bag", choices=("longcorridor", "multifloor"), help="Bag to play.")
+    parser.add_argument(
+        "--augmentation", choices=("none", "spot", "geometry", "hybrid"),
+        help="Point cloud augmentation (default: none).",
+    )
     parser.add_argument(
         "--repeat",
         type=int,
@@ -26,12 +33,28 @@ def main():
         action="store_true",
         help="Print commands without starting processes.",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.repeat is not None and args.repeat <= 0:
         parser.error("--repeat must be greater than 0")
 
-    config = load_config(args.config)
+    if args.config:
+        if any(value is not None for value in
+               (args.sensor, args.slam, args.bag, args.augmentation)):
+            parser.error("--config cannot be combined with selection options")
+        config = load_config(args.config)
+    else:
+        if not args.slam or not args.bag:
+            parser.error("--slam and --bag are required when --config is omitted")
+        try:
+            config = compose_config(
+                sensor=args.sensor or "velodyne",
+                slam=args.slam,
+                bag=args.bag,
+                augmentation=args.augmentation or "none",
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
     runner = ExperimentRunner(config, repeat_override=args.repeat, dry_run=args.dry_run)
     return runner.run()
 

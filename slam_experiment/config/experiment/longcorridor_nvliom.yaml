@@ -1,0 +1,21 @@
+includes:
+- ../common.yaml
+- ../sensor/velodyne.yaml
+- ../slam/nvliom_longcorridor.yaml
+- ../bag/longcorridor.yaml
+experiment:
+  name: longcorridor_nvliom
+  result_root: ~/Evaluation/experiment_results
+  required_successes: 10
+  max_failures: 5
+  max_bag_duration_s: null
+ros:
+  use_sim_time: true
+logger:
+  command:
+  - python3
+  - '{repo_root}/slam_logger/cli.py'
+  - --config
+  - '{repo_root}/slam_logger/config/nvliom.yaml'
+  - --output-dir
+  - '{trial_dir}/data'

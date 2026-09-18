@@ -1,0 +1,11 @@
+<launch>
+  <arg name="method" default="spot" />
+  <arg name="mark_intensity" default="true" />
+
+  <node pkg="augslam" type="cloud_augmenter_$(arg method)"
+        name="cloud_augmenter_$(arg method)" output="screen">
+    <rosparam command="load" file="$(find augslam)/config/common.yaml" />
+    <rosparam command="load" file="$(find augslam)/config/$(arg method).yaml" />
+    <param name="mark_intensity" type="bool" value="$(arg mark_intensity)" />
+  </node>
+</launch>

@@ -1,0 +1,6 @@
+<launch>
+  <group>
+    <remap from="/velodyne_points" to="/augmented_cloud" />
+    <include file="$(find nv_liom)/launch/run_longcorridor.launch" />
+  </group>
+</launch>

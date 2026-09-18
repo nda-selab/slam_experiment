@@ -1,0 +1,4 @@
+slam:
+  command:
+  - roslaunch
+  - '{repo_root}/slam_experiment/launch/nvliom_multifloor_augslam.launch'

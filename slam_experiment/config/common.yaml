@@ -1,8 +1,18 @@
 experiment:
+  result_root: ~/Evaluation/experiment_results
+  required_successes: 10
+  max_failures: 5
+  max_bag_duration_s: null
   poll_interval_s: 0.5
+
+ros:
+  use_sim_time: true
+  setup_scripts:
+    - /opt/ros/noetic/setup.bash
 
 startup:
   sensor_delay_s: 5.0
+  preprocess_delay_s: 5.0
   slam_delay_s: 5.0
   logger_delay_s: 5.0
 

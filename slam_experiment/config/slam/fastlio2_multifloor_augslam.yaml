@@ -1,0 +1,4 @@
+slam:
+  command:
+  - roslaunch
+  - '{repo_root}/slam_experiment/launch/fastlio2_multifloor_augslam.launch'

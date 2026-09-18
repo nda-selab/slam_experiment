@@ -1,0 +1,18 @@
+ros:
+  setup_scripts:
+  - ~/ws_slam/ws_voxelmap/devel/setup.bash
+slam:
+  command:
+  - roslaunch
+  - voxel_map
+  - mapping_velodyne_multifloor.launch
+logger:
+  command:
+  - python3
+  - '{repo_root}/slam_logger/cli.py'
+  - --config
+  - '{repo_root}/slam_logger/config/voxelmap.yaml'
+  - --output-dir
+  - '{trial_dir}/data'
+experiment:
+  required_successes: 5

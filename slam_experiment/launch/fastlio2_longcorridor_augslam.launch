@@ -1,0 +1,6 @@
+<launch>
+  <group>
+    <remap from="/velodyne_points" to="/augmented_cloud" />
+    <include file="$(find fast_lio)/launch/mapping_velodyne_longcorridor.launch" />
+  </group>
+</launch>

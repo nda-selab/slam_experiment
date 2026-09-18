@@ -1,0 +1,8 @@
+ros:
+  setup_scripts:
+  - ~/ws_preprocess/ws_augslam/devel/setup.bash
+preprocess:
+  command:
+  - roslaunch
+  - '{repo_root}/slam_experiment/launch/augslam_preprocess.launch'
+  - method:=hybrid

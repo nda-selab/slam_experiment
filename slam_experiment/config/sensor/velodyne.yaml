@@ -1,0 +1,9 @@
+ros:
+  setup_scripts:
+    - ~/ws_sensor/velodyne_ws/devel/setup.bash
+
+sensor:
+  command:
+    - roslaunch
+    - velodyne_bag_tools
+    - vlp16_bag_points.launch

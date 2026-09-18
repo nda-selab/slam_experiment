@@ -1,0 +1,4 @@
+slam:
+  command:
+  - roslaunch
+  - '{repo_root}/slam_experiment/launch/nvliom_longcorridor_augslam.launch'

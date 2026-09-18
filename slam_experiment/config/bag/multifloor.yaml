@@ -1,0 +1,6 @@
+bag:
+  command:
+    - rosbag
+    - play
+    - /media/yozefu03/my_data/01_Datasets/SensorFusionTrack/01RosbagFormat/SubT_MRS_Hawkins_Multi_Floor_LegRobot/Multi_Floor_Rosbag/raw_data_core_2022-08-18-17-16-31_0_edited.bag
+    - --clock

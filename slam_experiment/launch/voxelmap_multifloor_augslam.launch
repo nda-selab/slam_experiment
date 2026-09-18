@@ -1,0 +1,6 @@
+<launch>
+  <group>
+    <remap from="/velodyne_points" to="/augmented_cloud" />
+    <include file="$(find voxel_map)/launch/mapping_velodyne_multifloor.launch" />
+  </group>
+</launch>
