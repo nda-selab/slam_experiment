@@ -81,7 +81,9 @@
 | `--bag` | `longcorridor`（130秒から再生），`multifloor`（先頭から再生） |
 | `--augmentation` | `none`（省略時），`spot`，`geometry`，`hybrid` |
 
-`voxelmap` と `longcorridor` の組み合わせはSLAM設定がないため選択できない．拡張法は `spot`（Spreading），`geometry`（Interpolation），`hybrid` である．前処理のコマンドとROSパラメータは`config/preprocess/augslam_*.yaml`に記述する．ランナーは`param_files`を`node_name`のプライベート名前空間に読み込み，`params`を反映してからノードを起動する．前処理は `/velodyne_points` を購読して `/augmented_cloud` を発行し，SLAM側は同梱launchのリマップで後者を購読する．`mark_intensity`はAugSLAMの共通設定の値を使用する．
+`voxelmap` と `longcorridor` の組み合わせはSLAM設定がないため選択できない．拡張法は `spot`（Spreading），`geometry`（Interpolation），`hybrid` である．前処理のコマンドとROSパラメータは`config/preprocess/augslam_*.yaml`に記述する．ランナーは`param_files`を`node_name`のプライベート名前空間に読み込み，`params`を反映してからノードを起動する．前処理は `/velodyne_points` を購読して `/augmented_cloud` を発行する．`mark_intensity`はAugSLAMの共通設定の値を使用する．
+
+SLAMは`config/slam/*.yaml`の`slam.command`に従い，`roslaunch <package> <launch_file>`で各SLAMパッケージのlaunchを直接起動する．拡張条件では，FAST-LIO2とVoxelMapは`mapping_velodyne_<bag>_aug.launch`，NV-LIOMは`run_<bag>_aug.launch`を使用する．`<bag>`には選択した`longcorridor`または`multifloor`が入る．各launchと読み込む設定YAMLはSLAMワークスペース側に用意し，入力点群を`/augmented_cloud`に設定する．入力トピックの設定キーは，FAST-LIO2とVoxelMapが`common.lid_topic`，NV-LIOMが`nv_liom.lidarTopic`である．
 
 標準条件はCLIで組み立てる．独自の条件別YAMLは`--config`で指定できる．
 

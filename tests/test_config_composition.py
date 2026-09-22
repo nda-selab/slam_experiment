@@ -14,9 +14,15 @@ CONFIG_DIR = Path(__file__).resolve().parents[1] / "slam_experiment/config"
 
 class ConfigCompositionTests(unittest.TestCase):
     def test_cli_selections_compose_supported_conditions(self):
+        slam_launches = {
+            "fastlio2": ("fast_lio", "mapping_velodyne"),
+            "nvliom": ("nv_liom", "run"),
+            "voxelmap": ("voxel_map", "mapping_velodyne"),
+        }
         for bag, slams in (("longcorridor", ("fastlio2", "nvliom")),
                            ("multifloor", ("fastlio2", "nvliom", "voxelmap"))):
             for slam in slams:
+                package, launch_prefix = slam_launches[slam]
                 for augmentation in ("none", "spot", "geometry", "hybrid"):
                     with self.subTest(bag=bag, slam=slam, augmentation=augmentation):
                         config = compose_config("velodyne", slam, bag, augmentation)
@@ -28,8 +34,12 @@ class ConfigCompositionTests(unittest.TestCase):
                         self.assertEqual(config["experiment"]["required_successes"], 5)
                         self.assertEqual(config["_selection"]["augmentation"], augmentation)
                         self.assertEqual("preprocess" in config, augmentation != "none")
+                        launch_suffix = "" if augmentation == "none" else "_aug"
+                        self.assertEqual(
+                            config["slam"]["command"],
+                            ["roslaunch", package, f"{launch_prefix}_{bag}{launch_suffix}.launch"],
+                        )
                         if augmentation != "none":
-                            self.assertTrue(config["slam"]["command"][1].endswith("_augslam.launch"))
                             self.assertNotIn("mark_intensity", config["preprocess"].get("params", {}))
                             self.assertEqual(config["preprocess"]["command"][:2], ["rosrun", "augslam"])
 
@@ -57,7 +67,8 @@ class ConfigCompositionTests(unittest.TestCase):
                                  for c in metadata["commands"]["preprocess_params"]))
             self.assertEqual(len([c for c in metadata["commands"]["preprocess_params"]
                                   if c[:2] == ["rosparam", "load"]]), 2)
-            self.assertTrue(metadata["commands"]["slam"][1].endswith("nvliom_multifloor_augslam.launch"))
+            self.assertEqual(metadata["commands"]["slam"],
+                             ["roslaunch", "nv_liom", "run_multifloor_aug.launch"])
             self.assertIn(str(CONFIG_DIR / "preprocess/augslam_geometry.yaml"),
                           metadata["included_config_files"])
 

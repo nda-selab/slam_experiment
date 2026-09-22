@@ -14,5 +14,3 @@ logger:
   - '{repo_root}/slam_logger/config/voxelmap.yaml'
   - --output-dir
   - '{trial_dir}/data'
-experiment:
-  required_successes: 5
