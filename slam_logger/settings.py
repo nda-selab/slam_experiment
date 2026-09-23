@@ -2,6 +2,8 @@ from pathlib import Path
 
 import yaml
 
+from .odom_health import validate_health_config
+
 
 def load_config(path):
     path = Path(path).expanduser().resolve()
@@ -9,6 +11,7 @@ def load_config(path):
         config = yaml.safe_load(stream)
     if not isinstance(config, dict):
         raise ValueError('Config must be a YAML mapping: {}'.format(path))
+    config['odometry_health'] = validate_health_config(config.get('odometry_health', {}))
 
     odom = config.get('odometry', {})
     monitor = config.get('resource_monitor', {})

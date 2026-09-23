@@ -83,7 +83,8 @@ python3 slam_experiment/cli.py \
 
 ### 成功・終了条件
 
-- rosbagが終了コード0で終了し，監視中とbag終了後の待機中にセンサ処理・前処理・SLAM・loggerの終了を検出しなければ成功とする．**軌跡の精度や出力ファイルの有無・内容は検証しない．**
+- rosbagが終了コード0で終了し，監視中とbag終了後の待機中にセンサ処理・前処理・SLAM・loggerの終了を検出せず，Odometry異常通知がなければ成功とする．**軌跡の精度や地図の品質，出力ファイルの存在は検証しない．**
+- 付属loggerはOdometryの移動速度・回転速度の超過，NaN/Inf，無効なクォータニオンを監視する．異常時は試行を停止し，`failed`として同じ条件で再試行する．bag終了後の待機中とlogger停止後にも異常通知を確認する．設定方法は[Odometry記録](../slam_logger/README.md)を参照する
 - 成功数が`required_successes`に達するか，失敗数が`max_failures`を超えるまで繰り返す．`max_failures: 5`では6回目の失敗で打ち切る．
 - `experiment.max_bag_duration_s`はrosbag起動後の時間上限である．`null`では制限しない．
 - 目標達成時の終了コードは`0`，反復終了時に未達成なら`1`である．
@@ -112,6 +113,7 @@ python3 slam_experiment/cli.py \
 
 - `summary.csv`：試行番号，目標成功番号，状態，終了理由，開始・終了時刻，所要時間，試行ディレクトリ
 - `metadata.yaml`：実行コマンド，設定元のパス，待機時間，状態，終了理由，終了コードなど
+- `odometry_failure.yaml`：Odometry異常時のみ試行ディレクトリ直下に保存．詳細を`metadata.yaml`の`odometry_failure`にも転記し，`summary.csv`の`reason`には`odometry_linear_speed`，`odometry_angular_speed`，`odometry_nonfinite_pose_or_timestamp`，`odometry_invalid_quaternion`のいずれかを記録する
 - `*.log`：各プロセスの標準出力と標準エラー
 - `data/`：同梱loggerが直接保存する`odom_001.csv`と任意の監視CSV．各試行が独立したディレクトリを使用する．
 

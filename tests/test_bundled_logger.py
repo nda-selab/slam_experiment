@@ -67,6 +67,12 @@ class BundledLoggerTests(unittest.TestCase):
         def spin():
             for callback in callbacks:
                 callback(message)
+                jumped_pose = types.SimpleNamespace(
+                    position=types.SimpleNamespace(x=100, y=2, z=3),
+                    orientation=pose.orientation)
+                callback(types.SimpleNamespace(header=types.SimpleNamespace(
+                    stamp=types.SimpleNamespace(to_sec=lambda: 2.6)),
+                    pose=types.SimpleNamespace(pose=jumped_pose)))
             for callback in shutdown:
                 callback()
 
@@ -81,12 +87,16 @@ class BundledLoggerTests(unittest.TestCase):
                 sys.modules.pop('slam_logger.odom_logger', None)
                 with patch.object(sys, 'argv', ['cli.py', '--config',
                                   str(ROOT / 'slam_logger/config/fastlio2.yaml'),
-                                  '--output-dir', str(output)]):
+                                  '--output-dir', str(output)]), \
+                        patch.dict(os.environ, {'SLAM_EXPERIMENT_TRIAL_DIR': str(output.parent)}):
                     runpy.run_path(str(ROOT / 'slam_logger/cli.py'), run_name='__main__')
                 sys.modules.pop('slam_logger.odom_logger', None)
             csv_path = output / 'odom_001.csv'
             self.assertTrue(csv_path.is_file())
             self.assertIn('2.5,1,2,3,0,0,0,1', csv_path.read_text())
+            failure = yaml.safe_load((output.parent / 'odometry_failure.yaml').read_text())
+            self.assertEqual(failure['reason'], 'odometry_linear_speed')
+            self.assertEqual(failure['timestamp'], 2.6)
 
 
 if __name__ == '__main__':

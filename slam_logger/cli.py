@@ -27,7 +27,8 @@ def main():
 
     rospy.init_node('slam_odometry_logger')
     wall_start = time.time()
-    logger = OdometryLogger(odom_cfg['topic'], odom_cfg['output_dir'], odom_cfg.get('flush_every', 1))
+    logger = OdometryLogger(odom_cfg['topic'], odom_cfg['output_dir'], odom_cfg.get('flush_every', 1),
+                            health_config=cfg['odometry_health'])
     suffix = logger.path.stem.split('_')[-1]
     output_dir = logger.path.parent
 

@@ -209,6 +209,9 @@ class ExperimentRunner:
             bag_started = time.monotonic()
 
             while True:
+                if (trial_dir / 'odometry_failure.yaml').is_file():
+                    reason = 'odometry_failure'
+                    break
                 if sensor is not None and not sensor.is_running():
                     reason = "sensor_exited"
                     break
@@ -250,7 +253,7 @@ class ExperimentRunner:
             bag.stop()
 
             if status == "success" and reason == "rosbag_finished":
-                drain_reason = self._wait_post_bag_processing(sensor, preprocess, slam, logger)
+                drain_reason = self._wait_post_bag_processing(sensor, preprocess, slam, logger, trial_dir)
                 if drain_reason is not None:
                     status = "failed"
                     reason = drain_reason
@@ -272,6 +275,17 @@ class ExperimentRunner:
                 roscore.stop()
 
             self._collect_logger_outputs(trial_dir, start_epoch)
+
+        # Check again after logger shutdown: the last callback may have reported
+        # a failure after rosbag exited or during the shutdown grace period.
+        failure_path = trial_dir / 'odometry_failure.yaml'
+        if failure_path.is_file():
+            status = 'failed'
+            reason = 'odometry_failure'
+            with failure_path.open(encoding='utf-8') as stream:
+                failure = yaml.safe_load(stream)
+            metadata['odometry_failure'] = failure
+            reason = failure['reason']
 
         metadata.update(
             status=status,
@@ -435,13 +449,15 @@ class ExperimentRunner:
 
         return process.is_running()
 
-    def _wait_post_bag_processing(self, sensor, preprocess, slam, logger):
+    def _wait_post_bag_processing(self, sensor, preprocess, slam, logger, trial_dir=None):
         if self.post_bag_delay <= 0.0:
             return None
 
         deadline = time.monotonic() + self.post_bag_delay
 
         while time.monotonic() < deadline:
+            if trial_dir is not None and (trial_dir / 'odometry_failure.yaml').is_file():
+                return 'odometry_failure'
             if sensor is not None and not sensor.is_running():
                 return "sensor_exited_after_rosbag"
 

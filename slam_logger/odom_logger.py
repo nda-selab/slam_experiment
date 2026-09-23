@@ -1,9 +1,12 @@
 import csv
+import os
 import threading
 from pathlib import Path
 
 import rospy
 from nav_msgs.msg import Odometry
+
+from .odom_health import OdometryHealthMonitor
 
 
 ODOM_COLUMNS = ('timestamp', 'p_w_b_x', 'p_w_b_y', 'p_w_b_z',
@@ -26,7 +29,7 @@ def reserve_odom_path(output_dir):
 
 
 class OdometryLogger:
-    def __init__(self, topic, output_dir, flush_every=1):
+    def __init__(self, topic, output_dir, flush_every=1, health_config=None):
         self.path, self._stream = reserve_odom_path(output_dir)
         self._writer = csv.writer(self._stream)
         self._writer.writerow(ODOM_COLUMNS)
@@ -41,6 +44,12 @@ class OdometryLogger:
         self.hz_sum = 0.0
         self.hz_count = 0
         self.flush_every = max(1, int(flush_every))
+        self.health = None
+        if health_config and health_config.get('enabled', False):
+            trial_dir = os.environ.get('SLAM_EXPERIMENT_TRIAL_DIR')
+            failure_path = (Path(trial_dir) / 'odometry_failure.yaml' if trial_dir else
+                            self.path.with_name('odometry_failure_' + self.path.stem.split('_')[-1] + '.yaml'))
+            self.health = OdometryHealthMonitor(health_config, failure_path)
         self.subscriber = rospy.Subscriber(topic, Odometry, self.callback, queue_size=100)
         rospy.on_shutdown(self.close)
 
@@ -69,6 +78,10 @@ class OdometryLogger:
             self.last_wall = now
             if self.count % self.flush_every == 0:
                 self._stream.flush()
+            if self.health is not None:
+                self.health.observe(row)
+                if self.health.failure is not None:
+                    self._stream.flush()
 
     def snapshot(self):
         with self._lock:

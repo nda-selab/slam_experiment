@@ -4,6 +4,11 @@ odometry:
   flush_every: 1
 odometry_performance:
   enabled: false
+odometry_health:
+  enabled: true
+  max_linear_speed_m_s: 5.0
+  max_angular_speed_deg_s: 180.0
+  consecutive_violations: 1
 resource_monitor:
   enabled: false
   node_name: /nv_lidar_inertial_mapping_node
