@@ -1,3 +1,6 @@
+import contextlib
+import csv
+import io
 from pathlib import Path
 import tempfile
 import unittest
@@ -86,6 +89,89 @@ class ConfigCompositionTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as error:
             main(["--slam", "voxelmap", "--bag", "longcorridor"])
         self.assertEqual(error.exception.code, 2)
+
+    def test_point_count_sweep_records_each_condition_and_repeat(self):
+        for augmentation in ("spot", "geometry", "hybrid"):
+            with self.subTest(augmentation=augmentation), tempfile.TemporaryDirectory() as directory:
+                config = compose_config("velodyne", "fastlio2", "longcorridor", augmentation)
+                config["ros"]["setup_scripts"] = []
+                config["experiment"]["result_root"] = directory
+                config["preprocess"]["params"] = {"num_aug_points": 9, "rng_seed": 12345}
+                with patch("slam_experiment.cli.compose_config", return_value=config), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(main([
+                        "--slam", "fastlio2", "--bag", "longcorridor",
+                        "--augmentation", augmentation,
+                        "--num-aug-points", "1", "2", "3", "4", "5",
+                        "--repeat", "2", "--dry-run",
+                    ]), 0)
+                self.assertEqual(config["preprocess"]["params"]["num_aug_points"], 9)
+                self.assertEqual(len(list(Path(directory).iterdir())), 5)
+                for value in range(1, 6):
+                    condition_dir = Path(directory) / (
+                        f"longcorridor_fastlio2_augslam_{augmentation}_num_aug_points_{value}"
+                    )
+                    sessions = list(condition_dir.iterdir())
+                    self.assertEqual(len(sessions), 1)
+                    session = sessions[0]
+                    self.assertEqual(len(list(session.glob("attempt_*"))), 2)
+                    with (session / "summary.csv").open() as stream:
+                        rows = list(csv.DictReader(stream))
+                    self.assertEqual([row["num_aug_points"] for row in rows], [str(value)] * 2)
+                    for attempt in (1, 2):
+                        trial = session / f"attempt_{attempt:03d}"
+                        metadata = yaml.safe_load((trial / "metadata.yaml").read_text())
+                        self.assertEqual(metadata["num_aug_points"], value)
+                        self.assertEqual(metadata["target_success_index"], attempt)
+                        commands = metadata["commands"]["preprocess_params"]
+                        self.assertEqual([command[:2] for command in commands],
+                                         [["rosparam", "load"]] * 2 + [["rosparam", "set"]] * 2)
+                        self.assertIn(["rosparam", "set",
+                                       f"/cloud_augmenter_{augmentation}/num_aug_points", str(value)],
+                                      commands)
+                        self.assertIn(str(trial / "data"), metadata["commands"]["logger"])
+
+    def test_point_count_sweep_stops_when_a_condition_exceeds_failure_limit(self):
+        config = compose_config("velodyne", "nvliom", "multifloor", "spot")
+        config["ros"]["setup_scripts"] = []
+        config["experiment"].update(required_successes=2, max_failures=1)
+        attempts = []
+        statuses = iter(["success", "success", "failed", "success", "failed"])
+
+        def run_attempt(runner, attempt, target_success_index):
+            value = runner.config["preprocess"]["params"]["num_aug_points"]
+            attempts.append((value, attempt, target_success_index))
+            return {"status": next(statuses), "num_aug_points": value}
+
+        with tempfile.TemporaryDirectory() as directory:
+            config["experiment"]["result_root"] = directory
+            with patch("slam_experiment.cli.load_config", return_value=config), \
+                    patch.object(ExperimentRunner, "_run_attempt", run_attempt), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["--config", "custom.yaml",
+                                       "--num-aug-points", "1", "2", "3"]), 1)
+            self.assertEqual(attempts, [(1, 1, 1), (1, 2, 2),
+                                        (2, 1, 1), (2, 2, 1), (2, 3, 2)])
+            self.assertEqual(len(list(Path(directory).iterdir())), 2)
+
+    def test_point_count_sweep_rejects_invalid_arguments_before_starting(self):
+        base = ["--slam", "fastlio2", "--bag", "longcorridor"]
+        invalid = [
+            ["--augmentation", "spot", "--num-aug-points"],
+            ["--augmentation", "spot", "--num-aug-points", "0"],
+            ["--augmentation", "spot", "--num-aug-points", "-1"],
+            ["--augmentation", "spot", "--num-aug-points", "1", "1"],
+            ["--augmentation", "spot", "--num-aug-points", "1.5"],
+            ["--num-aug-points", "1"],
+        ]
+        for arguments in invalid:
+            with self.subTest(arguments=arguments), \
+                    patch("slam_experiment.cli.ExperimentRunner") as runner_type, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    main(base + arguments)
+                self.assertEqual(error.exception.code, 2)
+                runner_type.assert_not_called()
 
 
 if __name__ == "__main__":

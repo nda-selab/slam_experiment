@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+from copy import deepcopy
 import sys
 from pathlib import Path
 
@@ -23,6 +24,12 @@ def main(argv=None):
         help="Point cloud augmentation (default: none).",
     )
     parser.add_argument(
+        "--num-aug-points",
+        type=int,
+        nargs="+",
+        help="Run augmentation point counts in the given order; repeat applies to each value.",
+    )
+    parser.add_argument(
         "--repeat",
         type=int,
         default=None,
@@ -37,6 +44,11 @@ def main(argv=None):
 
     if args.repeat is not None and args.repeat <= 0:
         parser.error("--repeat must be greater than 0")
+    if args.num_aug_points is not None:
+        if any(value <= 0 for value in args.num_aug_points):
+            parser.error("--num-aug-points values must be greater than 0")
+        if len(set(args.num_aug_points)) != len(args.num_aug_points):
+            parser.error("--num-aug-points values must be unique")
 
     if args.config:
         if any(value is not None for value in
@@ -55,8 +67,28 @@ def main(argv=None):
             )
         except ValueError as exc:
             parser.error(str(exc))
-    runner = ExperimentRunner(config, repeat_override=args.repeat, dry_run=args.dry_run)
-    return runner.run()
+    if args.num_aug_points is None:
+        runner = ExperimentRunner(config, repeat_override=args.repeat, dry_run=args.dry_run)
+        return runner.run()
+
+    preprocess = config.get("preprocess", {})
+    if not preprocess.get("command") or not preprocess.get("node_name"):
+        parser.error("--num-aug-points requires augmentation with a preprocess command and node_name")
+    if not isinstance(preprocess.get("params", {}), dict):
+        parser.error("preprocess.params must be a mapping")
+
+    for value in args.num_aug_points:
+        condition = deepcopy(config)
+        condition["preprocess"].setdefault("params", {})["num_aug_points"] = value
+        name = config["experiment"].get("name", "experiment")
+        condition["experiment"]["name"] = f"{name}_num_aug_points_{value}"
+        print(f"[num_aug_points={value}]")
+        runner = ExperimentRunner(condition, repeat_override=args.repeat, dry_run=args.dry_run)
+        result = runner.run()
+        if result != 0:
+            print(f"Stopping: num_aug_points={value} did not reach the success target.")
+            return result
+    return 0
 
 
 if __name__ == "__main__":

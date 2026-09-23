@@ -47,6 +47,27 @@ python3 slam_experiment/cli.py \
 
 - `--repeat 3`：YAMLの`experiment.required_successes`を上書きし，成功試行3回を目標に実行（正の整数のみ）
 
+### 拡張点数の自動切り替え
+
+`num_aug_points`を1〜5に切り替え，各値で成功試行5回を目標に順番に実行する例：
+
+```bash
+python3 slam_experiment/cli.py \
+  --slam fastlio2 --bag longcorridor \
+  --augmentation spot \
+  --num-aug-points 1 2 3 4 5 \
+  --repeat 5
+```
+
+- `--num-aug-points`：重複しない正の整数を1個以上指定し，指定順に実行する．`spot`，`geometry`，`hybrid`で使用できる
+- `--repeat`：各値での成功試行の目標数．省略時は`experiment.required_successes`を使用する．上記の例では合計25回の成功試行を目標とする
+- 各試行でパラメータYAMLを読み込んだ後，ROSパラメータ`num_aug_points`を上書きして前処理ノードを起動する．元のYAMLは変更しない
+- 成功数・失敗数は値ごとに数える．ある値で失敗数が`max_failures`を超えた場合，全体を終了コード`1`で停止し，次の値は実行しない
+- `--dry-run`と併用して各値のコマンドを確認できる．`--config`との併用も可能だが，`preprocess.command`と`preprocess.node_name`の設定が必要である
+- 省略時は従来どおり設定YAMLの値で実行する．拡張なしでは指定できない
+
+結果の保存先は`<result_root>/<experiment.name>_num_aug_points_<値>/<YYYYMMDD_HHMMSS>/`となる．各試行の`metadata.yaml`と各条件の`summary.csv`に`num_aug_points`を記録する．
+
 ---
 
 ## Execution Flow
