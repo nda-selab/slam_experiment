@@ -11,16 +11,16 @@ trials:
   # No augmentation
   - label: voxelmap_001
     group: voxelmap
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260928_230802/attempt_001/data/odom_001.csv
   - label: voxelmap_002
     group: voxelmap
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260928_230802/attempt_002/data/odom_001.csv
   - label: voxelmap_003
     group: voxelmap
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260928_230802/attempt_003/data/odom_001.csv
   - label: voxelmap_004
     group: voxelmap
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260928_230802/attempt_004/data/odom_001.csv
   - label: voxelmap_005
     group: voxelmap
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260915_221239/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmap/20260928_230802/attempt_005/data/odom_001.csv
