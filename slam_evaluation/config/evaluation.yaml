@@ -2,7 +2,7 @@
 # For a single trial, use the corresponding CLI options.
 # none: shared world frame; initial: match first evaluated pose;
 # se3: rigid least-squares position alignment over the evaluated interval (no scale).
-alignment: none
+alignment: initial
 position_error_frame: gt_body
 linear_velocity_error_frame: gt_body
 angular_velocity_error_frame: gt_body

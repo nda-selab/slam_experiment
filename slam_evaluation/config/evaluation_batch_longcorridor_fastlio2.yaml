@@ -11,178 +11,178 @@ trials:
   # No augmentation
   - label: fastlio2_001
     group: fastlio2
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260922_221406/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_001/data/odom_001.csv
   - label: fastlio2_002
     group: fastlio2
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260922_221406/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_002/data/odom_001.csv
   - label: fastlio2_003
     group: fastlio2
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260922_221406/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_003/data/odom_001.csv
   - label: fastlio2_004
     group: fastlio2
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260922_221406/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_004/data/odom_001.csv
   - label: fastlio2_005
     group: fastlio2
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260922_221406/attempt_006/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_005/data/odom_001.csv
 
   # Spot augmentation +001
   - label: fastlio2_spot_001_001
     group: fastlio2_spot_001
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_011801/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_1/20260928_043441/attempt_001/data/odom_001.csv
   - label: fastlio2_spot_001_002
     group: fastlio2_spot_001
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_011801/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_1/20260928_043441/attempt_002/data/odom_001.csv
   - label: fastlio2_spot_001_003
     group: fastlio2_spot_001
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_011801/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_1/20260928_043441/attempt_003/data/odom_001.csv
   - label: fastlio2_spot_001_004
     group: fastlio2_spot_001
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_011801/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_1/20260928_043441/attempt_004/data/odom_001.csv
   - label: fastlio2_spot_001_005
     group: fastlio2_spot_001
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_011801/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_1/20260928_043441/attempt_005/data/odom_001.csv
   # Spot augmentation +002
   - label: fastlio2_spot_002_001
     group: fastlio2_spot_002
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260922_163948/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_2/20260928_044956/attempt_001/data/odom_001.csv
   - label: fastlio2_spot_002_002
     group: fastlio2_spot_002
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260922_163948/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_2/20260928_044956/attempt_002/data/odom_001.csv
   - label: fastlio2_spot_002_003
     group: fastlio2_spot_002
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260922_163948/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_2/20260928_044956/attempt_003/data/odom_001.csv
   - label: fastlio2_spot_002_004
     group: fastlio2_spot_002
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260922_163948/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_2/20260928_044956/attempt_004/data/odom_001.csv
   - label: fastlio2_spot_002_005
     group: fastlio2_spot_002
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260922_163948/attempt_006/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_2/20260928_044956/attempt_005/data/odom_001.csv
   # Spot augmentation +003
   - label: fastlio2_spot_003_001
     group: fastlio2_spot_003
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260922_230327/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_3/20260928_050507/attempt_001/data/odom_001.csv
   - label: fastlio2_spot_003_002
     group: fastlio2_spot_003
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260922_230327/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_3/20260928_050507/attempt_002/data/odom_001.csv
   - label: fastlio2_spot_003_003
     group: fastlio2_spot_003
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260922_230327/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_3/20260928_050507/attempt_003/data/odom_001.csv
   - label: fastlio2_spot_003_004
     group: fastlio2_spot_003
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260922_230327/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_3/20260928_050507/attempt_004/data/odom_001.csv
   - label: fastlio2_spot_003_005
     group: fastlio2_spot_003
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260922_230327/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_3/20260928_050507/attempt_005/data/odom_001.csv
   # Spot augmentation +004
   - label: fastlio2_spot_004_001
     group: fastlio2_spot_004
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_001222/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_4/20260928_052017/attempt_001/data/odom_001.csv
   - label: fastlio2_spot_004_002
     group: fastlio2_spot_004
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_001222/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_4/20260928_052017/attempt_002/data/odom_001.csv
   - label: fastlio2_spot_004_003
     group: fastlio2_spot_004
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_001222/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_4/20260928_052017/attempt_003/data/odom_001.csv
   - label: fastlio2_spot_004_004
     group: fastlio2_spot_004
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_001222/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_4/20260928_052017/attempt_004/data/odom_001.csv
   - label: fastlio2_spot_004_005
     group: fastlio2_spot_004
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_001222/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_4/20260928_052017/attempt_005/data/odom_001.csv
   # Spot augmentation +005
   - label: fastlio2_spot_005_001
     group: fastlio2_spot_005
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_004512/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_5/20260928_053527/attempt_001/data/odom_001.csv
   - label: fastlio2_spot_005_002
     group: fastlio2_spot_005
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_004512/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_5/20260928_053527/attempt_002/data/odom_001.csv
   - label: fastlio2_spot_005_003
     group: fastlio2_spot_005
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_004512/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_5/20260928_053527/attempt_003/data/odom_001.csv
   - label: fastlio2_spot_005_004
     group: fastlio2_spot_005
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_004512/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_5/20260928_053527/attempt_004/data/odom_001.csv
   - label: fastlio2_spot_005_005
     group: fastlio2_spot_005
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot/20260923_004512/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_spot_num_aug_points_5/20260928_053527/attempt_005/data/odom_001.csv
 
   # Geometric augmentation +001
   - label: fastlio2_geo_001_001
     group: fastlio2_geo_001
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_013414/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_1/20260928_082802/attempt_001/data/odom_001.csv
   - label: fastlio2_geo_001_002
     group: fastlio2_geo_001
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_013414/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_1/20260928_082802/attempt_002/data/odom_001.csv
   - label: fastlio2_geo_001_003
     group: fastlio2_geo_001
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_013414/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_1/20260928_082802/attempt_003/data/odom_001.csv
   - label: fastlio2_geo_001_004
     group: fastlio2_geo_001
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_013414/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_1/20260928_082802/attempt_004/data/odom_001.csv
   - label: fastlio2_geo_001_005
     group: fastlio2_geo_001
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_013414/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_1/20260928_082802/attempt_005/data/odom_001.csv
   # Geometric augmentation +002
   - label: fastlio2_geo_002_001
     group: fastlio2_geo_002
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260922_214453/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_2/20260928_084359/attempt_001/data/odom_001.csv
   - label: fastlio2_geo_002_002
     group: fastlio2_geo_002
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260922_214453/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_2/20260928_084359/attempt_002/data/odom_001.csv
   - label: fastlio2_geo_002_003
     group: fastlio2_geo_002
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260922_214453/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_2/20260928_084359/attempt_003/data/odom_001.csv
   - label: fastlio2_geo_002_004
     group: fastlio2_geo_002
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260922_214453/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_2/20260928_084359/attempt_004/data/odom_001.csv
   - label: fastlio2_geo_002_005
     group: fastlio2_geo_002
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260922_214453/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_2/20260928_084359/attempt_005/data/odom_001.csv
   # Geometric augmentation +003
   - label: fastlio2_geo_003_001
     group: fastlio2_geo_003
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260922_235528/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_3/20260928_085911/attempt_001/data/odom_001.csv
   - label: fastlio2_geo_003_002
     group: fastlio2_geo_003
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260922_235528/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_3/20260928_085911/attempt_002/data/odom_001.csv
   - label: fastlio2_geo_003_003
     group: fastlio2_geo_003
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260922_235528/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_3/20260928_085911/attempt_003/data/odom_001.csv
   - label: fastlio2_geo_003_004
     group: fastlio2_geo_003
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260922_235528/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_3/20260928_085911/attempt_004/data/odom_001.csv
   - label: fastlio2_geo_003_005
     group: fastlio2_geo_003
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260922_235528/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_3/20260928_085911/attempt_005/data/odom_001.csv
   # Geometric augmentation +004
   - label: fastlio2_geo_004_001
     group: fastlio2_geo_004
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_002835/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_4/20260928_091422/attempt_001/data/odom_001.csv
   - label: fastlio2_geo_004_002
     group: fastlio2_geo_004
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_002835/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_4/20260928_091422/attempt_002/data/odom_001.csv
   - label: fastlio2_geo_004_003
     group: fastlio2_geo_004
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_002835/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_4/20260928_091422/attempt_003/data/odom_001.csv
   - label: fastlio2_geo_004_004
     group: fastlio2_geo_004
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_002835/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_4/20260928_091422/attempt_004/data/odom_001.csv
   - label: fastlio2_geo_004_005
     group: fastlio2_geo_004
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_002835/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_4/20260928_091422/attempt_005/data/odom_001.csv
   # Geometric augmentation +005
   - label: fastlio2_geo_005_001
     group: fastlio2_geo_005
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_010125/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_5/20260928_092934/attempt_001/data/odom_001.csv
   - label: fastlio2_geo_005_002
     group: fastlio2_geo_005
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_010125/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_5/20260928_092934/attempt_002/data/odom_001.csv
   - label: fastlio2_geo_005_003
     group: fastlio2_geo_005
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_010125/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_5/20260928_092934/attempt_003/data/odom_001.csv
   - label: fastlio2_geo_005_004
     group: fastlio2_geo_005
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_010125/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_5/20260928_092934/attempt_004/data/odom_001.csv
   - label: fastlio2_geo_005_005
     group: fastlio2_geo_005
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry/20260923_010125/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_geometry_num_aug_points_5/20260928_092934/attempt_005/data/odom_001.csv
