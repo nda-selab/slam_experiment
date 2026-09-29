@@ -14,10 +14,9 @@ def in_frame(vector, gt_rotation, estimate_rotation, frame):
     raise ValueError('Error frame must be world, gt_body or odom_body')
 
 
-def compute_errors(estimate, gt, config):
+def compute_pose_errors(estimate, gt, config):
     time = estimate.time
     pose = pd.DataFrame({'timestamp': time})
-    motion = pd.DataFrame({'timestamp': time[:-1] + np.diff(time) / 2})
     position_error = in_frame(estimate.position - gt.position, gt.rotation, estimate.rotation,
                               config['position_error_frame'])
     for i, axis in enumerate('xyz'):
@@ -31,6 +30,12 @@ def compute_errors(estimate, gt, config):
         angles = np.degrees(np.unwrap(trajectory.rotation.as_euler('xyz'), axis=0))
         for i, axis in enumerate(('roll', 'pitch', 'yaw')):
             pose[f'{axis}_{label}'] = angles[:, i]
+    return pose
+
+
+def compute_motion_errors(estimate, gt, config):
+    time = estimate.time
+    motion = pd.DataFrame({'timestamp': time[:-1] + np.diff(time) / 2})
     dt = np.diff(time)[:, None]
     velocity_est = np.diff(estimate.position, axis=0) / dt
     velocity_gt = np.diff(gt.position, axis=0) / dt
@@ -52,4 +57,8 @@ def compute_errors(estimate, gt, config):
             motion[f'{name}_{axis}_gt_world'] = truth[:, i]
             motion[f'{name}_{axis}_error'] = error[:, i]
         motion[f'{name}_error_norm'] = np.linalg.norm(error, axis=1)
-    return pose, motion
+    return motion
+
+
+def compute_errors(estimate, gt, config):
+    return compute_pose_errors(estimate, gt, config), compute_motion_errors(estimate, gt, config)

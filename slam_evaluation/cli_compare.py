@@ -21,7 +21,7 @@ def main():
                         help='Render SVGs from an existing comparison directory')
     parser.add_argument('--min-common-interval-fraction', type=float,
                         default=MIN_COMMON_INTERVAL_FRACTION,
-                        help='Minimum shared fraction of actual evaluation intervals (default: 0.98)')
+                        help='Minimum shared fraction of intervals, APE times and RPE pairs (default: 0.98)')
     args = parser.parse_args()
     if args.plots_only and args.evaluations:
         parser.error('--plots-only does not take evaluation directories')

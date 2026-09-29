@@ -24,6 +24,13 @@ def main():
     for name in ('time-min', 'time-max'):
         parser.add_argument('--' + name, type=float, help='Seconds from GT start; applies to statistics and plots')
     parser.add_argument('--alignment', choices=['none', 'initial', 'se3'])
+    for name, help_text in (
+            ('ape-step-sec', 'APE evaluation grid spacing in seconds (default: 0.1)'),
+            ('ape-max-gap-sec', 'Maximum source sample gap for APE interpolation (default: 1.0)'),
+            ('rpe-delta-sec', 'RPE interval duration in seconds (default: 1.0)'),
+            ('rpe-step-sec', 'RPE start-time grid spacing in seconds (default: 0.1)'),
+            ('rpe-max-gap-sec', 'Maximum source sample gap within an RPE window (default: 1.0)')):
+        parser.add_argument('--' + name, type=float, help=help_text)
     for name in ('position-error-frame', 'linear-velocity-error-frame', 'angular-velocity-error-frame'):
         parser.add_argument('--' + name, choices=['world', 'gt_body', 'odom_body'])
     args = parser.parse_args()
@@ -36,7 +43,8 @@ def main():
         if not config['gt_csv']:
             restricted = ('output_dir', 'time_min', 'time_max', 'alignment', 'estimate_time_unit',
                           'gt_time_unit', 'position_error_frame', 'linear_velocity_error_frame',
-                          'angular_velocity_error_frame')
+                          'angular_velocity_error_frame', 'rpe_delta_sec', 'rpe_step_sec',
+                          'rpe_max_gap_sec', 'ape_step_sec', 'ape_max_gap_sec')
             legacy_config = args.config and 'odometry' in yaml.safe_load(Path(args.config).read_text())
             if any(getattr(args, key) is not None for key in restricted) or (args.config and not legacy_config):
                 raise ValueError('GT is required for evaluation options; use --gt or gt_csv in config')

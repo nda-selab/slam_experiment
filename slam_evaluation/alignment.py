@@ -5,6 +5,13 @@ from scipy.spatial.transform import Rotation
 from .io import Trajectory
 
 
+def apply_transform(trajectory, transform):
+    rotation = Rotation.from_quat(transform['quaternion_xyzw'])
+    return Trajectory(trajectory.time,
+                      rotation.apply(trajectory.position) + transform['translation_m'],
+                      rotation * trajectory.rotation, trajectory.time_unit)
+
+
 def align(estimate, gt, method='none'):
     rotation = Rotation.identity()
     translation = np.zeros(3)

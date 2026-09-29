@@ -109,13 +109,29 @@
       if (times[middle] <= time) low = middle;
       else high = middle;
     }
+    if (time === times[low]) return values[low];
+    if (time === times[high]) return values[high];
+    if (values[low] === null || values[high] === null) return null;
     const fraction = (time - times[low]) / (times[high] - times[low]);
     return values[low] + fraction * (values[high] - values[low]);
   }
   function points(item, start, end) {
     const times = item.time;
+    if (start === end) return [[start, item.metric.mean[0], item.metric.std[0]]];
     const selected = [start, ...times.filter(time => time > start && time < end), end];
     return selected.map(time => [time, at(times, item.metric.mean, time), at(times, item.metric.std, time)]);
+  }
+  function segments(points) {
+    const result = [];
+    let current = [];
+    for (const point of points) {
+      if (point[1] === null || point[2] === null) {
+        if (current.length) result.push(current);
+        current = [];
+      } else current.push(point);
+    }
+    if (current.length) result.push(current);
+    return result;
   }
   function niceScale(min, max) {
     const rough = (max - min) / 6;
@@ -157,6 +173,19 @@
     }
     const frame = data.statistics.find(item => item.metric === metric.name)?.frame;
     statsNote.textContent = `単位：${metric.unit}．誤差座標系：${frame || '—'}．RMSE・MAEは各試行の評価区間で計算し，group内で等重みに集計した値．`;
+    if (metric.kind === 'rpe' && data.rpe) {
+      statsNote.textContent = `単位：${metric.unit}．RPE時間幅：${data.rpe.delta_sec} s，開始時刻の刻み：${data.rpe.step_sec} s．全試行に共通する有効ペア${data.rpe.common_pair_count}件で試行ごとの統計を計算し，group内で等重みに集計．欠測区間は線を接続しない．`;
+      if (frame === 'gt_body_end') {
+        statsNote.textContent += ' 成分はGT区間終点の機体座標系での符号付き誤差．';
+        if (metric.name.includes('rotation_vector')) {
+          statsNote.textContent += ' 回転は回転ベクトルの成分であり，roll・pitch・yaw角ではない．';
+        }
+      }
+    }
+    if (metric.kind === 'pose' && data.ape) {
+      const reference = data.ape.alignment_reference_s === null ? '' : `，基準時刻：${(data.ape.alignment_reference_s - data.ape.grid_origin_s).toFixed(3)} s（GT先頭基準）`;
+      statsNote.textContent = `単位：${metric.unit}．誤差座標系：${frame || '—'}．APE刻み：${data.ape.step_sec} s．全試行に共通する有効時刻${data.ape.common_point_count}点で位置合わせ（${data.ape.alignment}${reference}）と統計を再計算し，group内で等重みに集計．欠測区間は線を接続しない．`;
+    }
   }
   function draw() {
     svg.replaceChildren();
@@ -177,7 +206,7 @@
     });
     const start = Math.max(...entries.map(item => item.time[0]));
     const end = Math.min(...entries.map(item => item.time[item.time.length - 1]));
-    if (end <= start) {
+    if (end < start || (end === start && metric.kind !== 'rpe' && !(metric.kind === 'pose' && data.ape))) {
       status.textContent = '選択したgroupに共通する時刻区間がありません．';
       return;
     }
@@ -187,17 +216,23 @@
     svg.setAttribute('viewBox', `0 0 1000 ${height}`);
     svg.firstChild.setAttribute('height', height);
     const showBand = band.checked;
-    const values = traces.flatMap(trace => trace.points.flatMap(([, mean, std]) =>
+    const values = traces.flatMap(trace => trace.points.filter(([, mean, std]) => mean !== null && std !== null).flatMap(([, mean, std]) =>
       showBand ? [mean - std, mean + std] : [mean]));
+    if (!values.length) {
+      status.textContent = '表示範囲に有効なデータがありません．';
+      return;
+    }
     let min = Math.min(...values), max = Math.max(...values);
     const padding = (max - min || Math.max(Math.abs(max), 1)) * 0.08;
     min -= padding; max += padding;
-    const xScale = niceScale(start, end);
+    const xScale = niceScale(start === end ? start - 0.05 : start, start === end ? end + 0.05 : end);
     const yScale = niceScale(min, max);
     const left = 88, right = 970, top = 58, bottom = 430;
     const x = time => left + (time - xScale.min) / (xScale.max - xScale.min) * (right - left);
     const y = value => bottom - (value - yScale.min) / (yScale.max - yScale.min) * (bottom - top);
-    text(500, 28, metric.name, {'text-anchor': 'middle', 'font-size': 20, 'font-weight': 650});
+    const title = metric.name + (metric.kind === 'rpe' && data.rpe ? ` (delta=${data.rpe.delta_sec} s)` :
+      metric.kind === 'pose' && data.ape ? ` (APE step=${data.ape.step_sec} s)` : '');
+    text(500, 28, title, {'text-anchor': 'middle', 'font-size': 20, 'font-weight': 650});
     for (const value of yScale.ticks) {
       const yy = y(value);
       element('line', {x1: left, y1: yy, x2: right, y2: yy, stroke: '#e4e7ec'});
@@ -214,13 +249,16 @@
     text(530, 490, 'Time from GT start [s]', {'text-anchor': 'middle'});
     text(20, 245, `Error [${metric.unit}]`, {'text-anchor': 'middle', transform: 'rotate(-90 20 245)'});
     for (const trace of traces) {
-      if (showBand) {
-        const upper = trace.points.map(([time, mean, std]) => `${x(time)},${y(mean + std)}`);
-        const lower = trace.points.slice().reverse().map(([time, mean, std]) => `${x(time)},${y(mean - std)}`);
-        element('polygon', {points: upper.concat(lower).join(' '), fill: trace.color, 'fill-opacity': 0.13});
+      for (const segment of segments(trace.points)) {
+        if (showBand) {
+          const upper = segment.map(([time, mean, std]) => `${x(time)},${y(mean + std)}`);
+          const lower = segment.slice().reverse().map(([time, mean, std]) => `${x(time)},${y(mean - std)}`);
+          element('polygon', {points: upper.concat(lower).join(' '), fill: trace.color, 'fill-opacity': 0.13});
+        }
+        element('polyline', {points: segment.map(([time, mean]) => `${x(time)},${y(mean)}`).join(' '),
+          fill: 'none', stroke: trace.color, 'stroke-width': 2});
+        if (segment.length === 1) element('circle', {cx: x(segment[0][0]), cy: y(segment[0][1]), r: 3, fill: trace.color});
       }
-      element('polyline', {points: trace.points.map(([time, mean]) => `${x(time)},${y(mean)}`).join(' '),
-        fill: 'none', stroke: trace.color, 'stroke-width': 2});
     }
     traces.forEach((trace, index) => {
       const xx = 88 + index % 3 * 295, yy = 530 + Math.floor(index / 3) * 25;

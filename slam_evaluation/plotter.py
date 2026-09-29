@@ -9,6 +9,40 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from .rpe import RPE_UNITS
+from .ape import APE_METRICS
+
+
+def time_grid_plot_frame(data, step, origin):
+    """Retain missing grid points as NaN so plots never bridge excluded windows."""
+    indexed = data.set_index('grid_index')
+    indexed = indexed.reindex(np.arange(indexed.index.min(), indexed.index.max() + 1))
+    if 'segment_id' in indexed:
+        breaks = indexed.index.to_numpy()[1:][np.diff(indexed.segment_id.to_numpy()) > 0]
+        # A midpoint NaN breaks a line even if no grid point falls inside a gap.
+        indexed = indexed.reindex(indexed.index.union(breaks - 0.5).sort_values())
+    indexed['timestamp'] = origin + indexed.index.to_numpy() * step
+    return indexed
+
+
+def aggregate_rpe_errors(directories, common_indices, step):
+    frames = [pd.read_csv(Path(directory) / 'rpe_errors.csv').set_index('grid_index')
+              .loc[common_indices].reset_index() for directory in directories]
+    return aggregate_grid_errors(frames, step, [name for name in RPE_UNITS if name in frames[0]])
+
+
+def aggregate_ape_errors(files, step):
+    return aggregate_grid_errors([pd.read_csv(path) for path in files], step, APE_METRICS)
+
+
+def aggregate_grid_errors(frames, step, columns):
+    frames = [time_grid_plot_frame(frame, step, 0) for frame in frames]
+    aggregate = {}
+    for column in columns:
+        values = np.vstack([frame[column].to_numpy() for frame in frames])
+        aggregate[column] = values.mean(axis=0), values.std(axis=0)
+    return frames[0].timestamp.to_numpy(), aggregate
+
 
 def plot_statistics_table(data, output, title):
     """Save a zoomable table with rounded values; keep full precision in CSV."""
@@ -65,18 +99,29 @@ def plot_group_timeseries(output):
     metadata = json.loads((output / 'comparison_metadata.json').read_text())
     sources = metadata['inputs']
     series = {'pose': [], 'motion': []}
+    if metadata.get('rpe_coverage'):
+        series['rpe'] = []
+        common_indices = pd.read_csv(output / 'rpe_common_pairs.csv').grid_index.to_numpy()
     for index, group in enumerate(dict.fromkeys(source['group'] for source in sources), 1):
         directories = [Path(source['directory']) for source in sources if source['group'] == group]
         origin = json.loads((directories[0] / 'metadata.json').read_text())['gt_start_s']
         units = pd.read_csv(directories[0] / 'statistics.csv').set_index('metric')['unit']
         slug = re.sub(r'[^a-zA-Z0-9_-]+', '_', str(group)).strip('_') or 'group'
-        for kind in ('pose', 'motion'):
-            grid, aggregate = aggregate_group_errors(directories, f'{kind}_errors.csv', origin)
+        for kind in series:
+            if kind == 'rpe':
+                grid, aggregate = aggregate_rpe_errors(
+                    directories, common_indices, metadata['rpe_coverage']['step_sec'])
+            elif kind == 'pose' and metadata.get('ape_coverage'):
+                files = [output / source['ape_pose_csv'] for source in sources if source['group'] == group]
+                grid, aggregate = aggregate_ape_errors(files, metadata['ape_coverage']['step_sec'])
+            else:
+                grid, aggregate = aggregate_group_errors(directories, f'{kind}_errors.csv', origin)
             series[kind].append((group, grid, aggregate))
             fig, axes = plt.subplots(len(aggregate), 1, figsize=(12, 2.5 * len(aggregate)),
                                      sharex=True)
             for axis, (metric, (mean, std)) in zip(axes, aggregate.items()):
-                axis.plot(grid, mean, color='#1769aa', label='Mean')
+                axis.plot(grid, mean, color='#1769aa', label='Mean',
+                          marker='.' if kind == 'rpe' or len(grid) == 1 else None)
                 axis.fill_between(grid, mean - std, mean + std, color='#1769aa',
                                   alpha=0.22, label='±1 SD')
                 axis.set_title(metric)
@@ -84,7 +129,12 @@ def plot_group_timeseries(output):
                 axis.grid(True, alpha=0.3)
             axes[0].legend()
             axes[-1].set_xlabel('Time from GT start [s]')
-            fig.suptitle(f'{group}: {kind} errors (n={len(directories)})')
+            detail = f", delta={metadata['rpe_coverage']['delta_sec']} s" if kind == 'rpe' else ''
+            if kind == 'rpe' and metadata['rpe_coverage'].get('component_frame'):
+                detail += ', components: GT body at interval end'
+            if kind == 'pose' and metadata.get('ape_coverage'):
+                detail = f", APE step={metadata['ape_coverage']['step_sec']} s"
+            fig.suptitle(f'{group}: {kind} errors (n={len(directories)}{detail})')
             fig.tight_layout(rect=[0, 0, 1, 0.985])
             with plt.rc_context({'svg.fonttype': 'none'}):
                 fig.savefig(output / f'group_timeseries_{index:02d}_{slug}_{kind}.svg')
@@ -94,6 +144,7 @@ def plot_group_timeseries(output):
 
 def plot_group_mean_comparison(series, output):
     """Compare group means over the time interval covered by every group."""
+    metadata = json.loads((output / 'comparison_metadata.json').read_text())
     metrics = {
         'pose': [('position_error_norm', 'm'),
                  *((f'position_{axis}_error', 'm') for axis in 'xyz'),
@@ -103,13 +154,16 @@ def plot_group_mean_comparison(series, output):
                    ('angular_velocity_error_norm', 'deg/s'),
                    *((f'angular_velocity_{axis}_error', 'deg/s') for axis in 'xyz')],
     }
+    if 'rpe' in series:
+        metrics['rpe'] = [(name, RPE_UNITS[name]) for name in series['rpe'][0][2]]
     group_colors = {group: plt.get_cmap('tab20')(index % 20)
                     for index, (group, _, _) in enumerate(series['pose'])}
     for kind, selected in metrics.items():
+        fixed_grid = kind == 'rpe' or (kind == 'pose' and metadata.get('ape_coverage'))
         groups = series[kind]
         start = max(grid[0] for _, grid, _ in groups)
         end = min(grid[-1] for _, grid, _ in groups)
-        if end <= start:
+        if end <= start and not fixed_grid:
             raise ValueError(f'No common time interval across groups for {kind} errors')
         count = min(2000, max(len(grid) for _, grid, _ in groups))
         grid = np.linspace(start, end, count)
@@ -118,8 +172,10 @@ def plot_group_mean_comparison(series, output):
         for axis, (metric, unit) in zip(axes.flat, selected):
             for group, group_grid, aggregate in groups:
                 mean, _ = aggregate[metric]
-                axis.plot(grid, np.interp(grid, group_grid, mean),
-                          label=group, color=group_colors[group], linewidth=1.4)
+                x, y = ((group_grid, mean) if fixed_grid
+                        else (grid, np.interp(grid, group_grid, mean)))
+                axis.plot(x, y, label=group, color=group_colors[group], linewidth=1.4,
+                          marker='.' if fixed_grid else None)
             axis.set_title(metric)
             axis.set_ylabel(unit)
             axis.grid(True, alpha=0.3)
@@ -131,7 +187,14 @@ def plot_group_mean_comparison(series, output):
         handles, labels = axes[0, 0].get_legend_handles_labels()
         fig.legend(handles, labels, loc='upper center', bbox_to_anchor=(0.5, 0.97),
                    ncol=min(4, len(groups)), fontsize=8)
-        fig.suptitle(f'Group mean {kind} errors', y=1.02)
+        detail = ''
+        if kind == 'rpe':
+            detail = f" (delta={metadata['rpe_coverage']['delta_sec']} s)"
+            if metadata['rpe_coverage'].get('component_frame'):
+                detail += '\nComponents: GT body at interval end'
+        elif kind == 'pose' and metadata.get('ape_coverage'):
+            detail = f" (APE step={metadata['ape_coverage']['step_sec']} s)"
+        fig.suptitle(f'Group mean {kind} errors{detail}', y=1.02)
         fig.tight_layout(rect=[0, 0, 1, 0.88])
         with plt.rc_context({'svg.fonttype': 'none'}):
             fig.savefig(output / f'comparison_timeseries_{kind}.svg', bbox_inches='tight')
@@ -141,16 +204,30 @@ def plot_group_mean_comparison(series, output):
 def plot_errors(pose, motion, statistics, output, origin):
     output.mkdir(parents=True)
     plot_statistics_table(statistics, output / 'statistics.svg', 'Trial statistics')
-    for name, data in [('pose', pose), ('motion', motion)]:
+    ape_metadata = None
+    if 'grid_index' in pose:
+        ape_metadata = json.loads((output.parent / 'metadata.json').read_text())['ape']
+        pose = time_grid_plot_frame(pose, ape_metadata['step_sec'], origin)
+    datasets = [('pose', pose), ('motion', motion)]
+    rpe_path = output.parent / 'rpe_errors.csv'
+    if rpe_path.is_file():
+        metadata = json.loads((output.parent / 'metadata.json').read_text())['rpe']
+        datasets.append(('rpe', time_grid_plot_frame(pd.read_csv(rpe_path), metadata['step_sec'], origin)))
+    for name, data in datasets:
         columns = [c for c in data if c.endswith('_error') or c.endswith('_error_norm')]
         fig, axes = plt.subplots(len(columns), 1, figsize=(12, 2.5 * len(columns)), sharex=True)
         for axis, column in zip(axes, columns):
             row = statistics.set_index('metric').loc[column]
-            axis.plot(data.timestamp - origin, data[column])
+            axis.plot(data.timestamp - origin, data[column],
+                      marker='.' if name == 'rpe' or len(data) == 1 else None)
             axis.set_ylabel(row['unit'])
             axis.set_title(f'{column} ({row["frame"]})')
             axis.grid(True)
         axes[-1].set_xlabel('Time from GT start [s]')
+        if name == 'rpe':
+            fig.suptitle(f"RPE (delta={metadata['delta_sec']} s)")
+        elif name == 'pose' and ape_metadata is not None:
+            fig.suptitle(f"APE (step={ape_metadata['step_sec']} s)")
         fig.tight_layout()
         fig.savefig(output / f'{name}_errors.svg')
         plt.close(fig)

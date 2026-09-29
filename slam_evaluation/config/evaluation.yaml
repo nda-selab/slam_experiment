@@ -6,3 +6,12 @@ alignment: initial
 position_error_frame: gt_body
 linear_velocity_error_frame: gt_body
 angular_velocity_error_frame: gt_body
+# APE samples and alignment use GT start + k * ape_step_sec.
+ape_step_sec: 0.1
+# Do not interpolate APE inside longer source gaps; exact samples remain usable.
+ape_max_gap_sec: 1.0
+# RPE pairs start at GT start + k * rpe_step_sec, independent of output frequency.
+rpe_delta_sec: 1.0
+rpe_step_sec: 0.1
+# Reject windows crossing larger sample gaps in either the estimate or GT.
+rpe_max_gap_sec: 1.0

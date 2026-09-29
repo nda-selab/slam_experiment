@@ -1,15 +1,20 @@
 # 軌跡評価
 
-`evaluation.yaml`は位置合わせと誤差の座標系を定義する．`evaluation_batch_*.yaml`は一括評価で使用する正解軌跡，時間単位，評価区間，試行，出力先を定義する．
+`evaluation.yaml`は位置合わせ，誤差の座標系，APE・RPEの時間グリッドと欠測条件を定義する．`evaluation_batch_*.yaml`は一括評価で使用する正解軌跡，時間単位，評価区間，試行，出力先を定義する．
 
 ## evaluation.yaml
 
 | Variable | Type | Description |
 |---|---|---|
-| `alignment` | string | 推定軌跡の座標合わせ．`none`は変換なし，`initial`は評価区間の最初の位置・姿勢を一致，`se3`は評価区間の位置を剛体変換で最小二乗合わせする．スケールは変更しない |
+| `alignment` | string | 推定軌跡の座標合わせ．`none`は変換なし，`initial`は最初の有効APE時刻の位置・姿勢を一致，`se3`は有効APE時刻の位置を剛体変換で最小二乗合わせする．比較時は全試行共通の有効時刻で再計算する．スケールは変更しない |
 | `position_error_frame` | string | 位置誤差の成分を表す座標系．`world`，`gt_body`，`odom_body`から選ぶ |
 | `linear_velocity_error_frame` | string | 並進速度誤差の成分を表す座標系．選択肢は同じ．各時間区間の中間姿勢を使用する |
 | `angular_velocity_error_frame` | string | 角速度誤差の成分を表す座標系．選択肢は同じ．各時間区間の開始姿勢を使用する |
+| `ape_step_sec` | float | GT先頭時刻を基準としたAPE評価時刻の刻み［s］．既定は`0.1` |
+| `ape_max_gap_sec` | float | APEの補間で許容する推定・GTのサンプル間隔［s］．既定は`1.0`．上限を超える間隔の内部では補間しない．実サンプルに一致する時刻は使用する |
+| `rpe_delta_sec` | float | RPEで比較する相対移動の時間幅［s］．既定は`1.0` |
+| `rpe_step_sec` | float | GT先頭時刻を基準としたRPE開始時刻の刻み［s］．既定は`0.1` |
+| `rpe_max_gap_sec` | float | RPE区間内で許容する入力サンプル間隔の上限［s］．既定は`1.0`．推定・GTのいずれかが超える区間を含むペアは除外する |
 
 `gt_body`は正解軌跡の機体座標系，`odom_body`は推定軌跡の機体座標系を表す．入力CSVには`timestamp`，`p_w_b_x/y/z`，`q_w_b_x/y/z/w`が必要である．正解軌跡に限り，四元数の代わりに`roll_deg`，`pitch_deg`，`yaw_deg`も使用できる．
 
@@ -25,7 +30,7 @@
 |  | `gt_time_unit` | string | 正解軌跡の`timestamp`の単位．選択肢は同じ |
 |  | `time_min` | float / null | 正解軌跡の最初の時刻から評価開始までの秒数．`null`で下限なし |
 |  | `time_max` | float / null | 正解軌跡の最初の時刻から評価終了までの秒数．`null`で上限なし．`time_min`より大きくする |
-|  | `min_common_interval_fraction` | float | 任意．比較に必要な実評価区間の共通割合．`0`より大きく`1`以下．既定は`0.98` |
+|  | `min_common_interval_fraction` | float | 任意．比較に必要な実評価区間・有効APE時刻・有効RPEペアの共通割合．`0`より大きく`1`以下．既定は`0.98` |
 |  | `output_dir` | string | 一括評価結果の新規保存先ディレクトリ．実行前に存在していてはならない |
 | `trials` | `label` | string | 試行の一意な名前．結果のサブディレクトリ名にもなるため，`/`や`\`は使用できない |
 | `trials` | `group` | string | 集計時に同一手法の試行をまとめるグループ名 |
@@ -77,6 +82,11 @@ python3 slam_evaluation/cli_odom.py \
 | `--position-error-frame` | 位置誤差の座標系：`world`，`gt_body`，`odom_body` |
 | `--linear-velocity-error-frame` | 速度誤差の座標系．同上 |
 | `--angular-velocity-error-frame` | 角速度誤差の座標系．同上 |
+| `--ape-step-sec` | APE評価時刻の刻み［s］．既定は`0.1` |
+| `--ape-max-gap-sec` | APE補間で許容する推定・GTのサンプル間隔［s］．既定は`1.0` |
+| `--rpe-delta-sec` | RPEの時間幅［s］．既定は`1.0` |
+| `--rpe-step-sec` | RPE開始時刻の刻み［s］．既定は`0.1` |
+| `--rpe-max-gap-sec` | RPE区間内で許容する推定・GTのサンプル間隔［s］．既定は`1.0` |
 
 設定ファイルのキーはハイフンをアンダースコアに置き換えた名前とする．GTは`gt_csv`で指定する．設定内の相対GTパスは設定ファイルの場所を基準とし，CLIの相対パスは実行ディレクトリを基準とする．CLI指定を優先する．既存のlogger設定の`ground_truth.csv_path`も読み込める．
 
@@ -90,14 +100,62 @@ timestamp,p_w_b_x,p_w_b_y,p_w_b_z,q_w_b_x,q_w_b_y,q_w_b_z,q_w_b_w
 
 ### Evaluation Rules
 
-- 推定時刻のうち指定区間とGT範囲に含まれるサンプルを使用する．有効な推定姿勢が2点以上必要である．区間端の推定姿勢は新しく生成しない．
-- GT位置は線形補間，GT姿勢はSLERPで補間する．外挿は行わない．
-- `none`は共通world座標系を前提とする．`initial`は最初の評価姿勢を一致させる一定の剛体変換を適用する．`se3`は評価区間全体の位置に最小二乗の剛体位置合わせを行い，姿勢にも同じ回転を適用する．スケールは変更しない．直線上など回転が一意に定まらない軌跡では`se3`を拒否する．
+- 位置・姿勢の誤差（APE）とRPEは，以下のGT基準の共通時間グリッドを使う．速度・角速度は従来どおり，指定区間とGT範囲内の推定サンプルから計算する．そのため評価区間には有効な推定姿勢が2点以上必要である．
+- 補間する軌跡の位置には線形補間，姿勢にはSLERPを用いる．外挿は行わない．
+- `none`は共通world座標系を前提とする．`initial`は最初の有効APE時刻の位置・姿勢を一致させる．`se3`は有効APE時刻の位置に等重みの最小二乗剛体位置合わせを行い，姿勢にも同じ回転を適用する．スケールは変更しない．直線上など回転が一意に定まらない軌跡では`se3`を拒否する．速度・角速度の評価にも，単体APE評価で求めた同じ一定の変換を適用する．
 - 位置誤差は推定−GT，姿勢誤差は`R_gt^-1 R_est`の回転角とする．オイラー角は表示にのみ使う．
 - 速度と角速度は推定とGTで同じ時間区間から計算する．角速度は相対回転の回転ベクトルを区間時間で割り，world座標系に揃えて差を取る．大きなサンプル欠落の区間も区間平均として扱うため，入力の記録周期を確認する．
 - 誤差の既定座標系は`gt_body`とする．位置は各姿勢時刻，速度誤差のbody変換は区間中点，角速度誤差のbody変換は区間始点の姿勢を用いる．速度・角速度CSVの代表時刻は区間中点とする．
-- 統計はサンプル等重みで，平均，母標準偏差，MAE，RMSE，最大絶対値を保存する．位置・速度・角速度は各成分とノルム，姿勢は回転角を集計する．時間重み付けは行わない．
-- ATE・RPE専用の指標は未実装である．位置合わせ方法を含め，実際の評価条件を併記して結果を比較する．
+- 統計は平均，中央値，母標準偏差，MAE，RMSE，最大絶対値を保存する．位置・速度・角速度は各成分とノルム，姿勢は回転角を集計する．APE・RPEは等間隔グリッド上の有効時刻・ペアを等重みで集計する．速度・角速度は元の推定サンプルの各時間区間を等重みで集計する．
+- ATE専用の指標名は未実装である．位置合わせ方法を含め，実際の評価条件を併記して結果を比較する．
+
+### Absolute Pose Error (APE)
+
+既存の`position_error_norm`［m］は並進APE，`attitude_angle_error`［deg］は回転APEを表す．`position_x/y/z_error`は指定座標系での位置誤差の各成分である．指標名は維持し，評価時刻を`GT先頭時刻 + k * ape_step_sec`（整数`k`）に統一する．元の推定軌跡とGTを独立に補間してから位置合わせと誤差計算を行う．APEは時間で割らず，単位はm・degのままとする．
+
+`ape_step_sec`と`ape_max_gap_sec`には有限の正数を指定する．指定評価区間および両軌跡の範囲外は使用しない．推定またはGTの長いサンプル間隔の内部では補間しないが，実サンプルに一致する時刻は使用する．有効時刻が0点の場合は評価をエラーで終了する．刻みを細かくしても低周波数の入力で失われた動きは復元できないため，実際の記録周期に応じて設定する．
+
+単体評価ではその試行の有効時刻で位置合わせする．比較では全入力試行で共通する有効時刻を選び直し，`initial`はその先頭時刻，`se3`はその全時刻の点群で位置合わせを再計算する．既に計算した誤差を抽出するだけではなく，保存した補間位置・四元数からAPEを再計算する．`se3`の共通点群が退化する場合は比較も拒否する．試行ごとの統計を求めた後，group内の試行を等重みで集計する．
+
+```yaml
+alignment: initial
+ape_step_sec: 0.1
+ape_max_gap_sec: 1.0
+rpe_delta_sec: 1.0
+rpe_step_sec: 0.1
+rpe_max_gap_sec: 1.0
+```
+
+### Relative Pose Error (RPE)
+
+全試行・SLAMで，`t = GT先頭時刻 + k * rpe_step_sec`と`t + rpe_delta_sec`の相対移動を比較する．`k`は整数であり，評価区間や試行開始時刻に合わせてグリッドの原点を変更しない．両端が指定評価区間・推定軌跡・GTの範囲内にあるペアのみを使用する．元の推定軌跡とGTを独立に補間し，位置は線形補間，姿勢はSLERPを使う．外挿は行わない．
+
+GTの姿勢を`Q`，推定姿勢を`P`とすると，誤差変換は`E = (Q(t)^-1 Q(t+delta))^-1 (P(t)^-1 P(t+delta))`である．並進ノルム・回転角に加え，並進ベクトルと回転ベクトルの各3成分を評価する．一定のworld座標系の剛体変換は相対姿勢の計算で相殺されるため，RPEは`alignment`によらない．入力のbody座標系と時刻は事前に揃える．
+
+| 指標 | 単位 | 内容 |
+|---|---|---|
+| `rpe_translation_error` | m | 誤差変換の並進ノルム |
+| `rpe_rotation_error` | deg | 誤差変換の回転角 |
+| `rpe_translation_rate_error` | m/s | 並進RPEをペアの時間幅で割った値 |
+| `rpe_rotation_rate_error` | deg/s | 回転RPEをペアの時間幅で割った値 |
+| `rpe_translation_x/y/z_error` | m | 誤差変換の並進ベクトルの符号付き3成分 |
+| `rpe_rotation_vector_x/y/z_error` | deg | 誤差変換の回転ベクトルの符号付き3成分 |
+| `rpe_translation_rate_x/y/z_error` | m/s | 並進の各成分をペアの時間幅で割った値 |
+| `rpe_rotation_vector_rate_x/y/z_error` | deg/s | 回転ベクトルの各成分をペアの時間幅で割った値 |
+
+各成分の座標系は`gt_body_end`，すなわち区間開始の推定・GTの機体座標系を一致させたときのGT区間終点の機体座標系とする．誤差変換`E`の並進と回転ベクトルをそのまま使用し，`position_error_frame`などの設定には従わない．回転ベクトルは回転軸方向に回転角を掛けたものであり，roll・pitch・yaw角ではない．各3成分のノルムは対応する既存の並進ノルム・回転角と一致する．回転角が180度付近では回転ベクトルの軸の符号が切り替わることがある．
+
+成分別にも平均，中央値，母標準偏差，MAE，RMSE，最大絶対値を保存する．符号付き平均では正負の誤差が相殺されるため，誤差の大きさはRMSE・MAEと合わせて確認する．従来の合成値4指標に各成分と時間正規化値12指標を加え，合計16指標を出力する．
+
+時間正規化値も同じ`rpe_delta_sec`で比較する．誤差は時間幅に比例するとは限らないため，時間で割るだけでは異なる時間幅の評価は同等にならない．`rpe_step_sec`を小さくすると評価区間は重複する．ペア数は独立な観測数を意味しない．
+
+RPEの3設定には有限の正数を指定する．`rpe_max_gap_sec`は実際の記録周期を踏まえ，全試行で共通の値を設定する．ペアの端点が実サンプルと一致する場合でも，内部に上限を超えるサンプル間隔があれば除外する．APEが各評価時刻の補間可否を判定するのに対し，RPEは区間全体を判定する．速度・角速度評価は区間平均を維持する．有効ペアが0件の場合は，RPEを0として扱わず評価をエラーで終了する．
+
+```bash
+python3 slam_evaluation/cli_odom.py path/to/odom.csv \
+  --gt path/to/gt.csv --gt-time-unit ns \
+  --rpe-delta-sec 1.0 --rpe-step-sec 0.1 --rpe-max-gap-sec 0.5 --plot
+```
 
 ### Outputs
 
@@ -106,12 +164,20 @@ attempt_001/evaluation/odom_001/
 ├── evaluation_config.yaml
 ├── metadata.json
 ├── pose_errors.csv
+├── ape_samples.csv
 ├── motion_errors.csv
+├── rpe_errors.csv
 ├── statistics.csv
 └── plots/                   # --plot指定時．statistics.svgを含む
 ```
 
 `pose_errors.csv`は位置・姿勢誤差と推定・GTの位置および表示用オイラー角，`motion_errors.csv`は速度・角速度誤差とworld座標系の推定・GT値を含む．誤差列の座標系は`evaluation_config.yaml`と`statistics.csv`に記録する．`metadata.json`は入力パス・SHA-256・実評価区間・サンプル数・位置合わせ変換を保存する．既存の出力ディレクトリは上書きしない．再評価時は新しい保存先を指定する．
+
+`pose_errors.csv`はAPEグリッド上のデータであり，`grid_index`と欠測による分割を示す`segment_id`も含む．`ape_samples.csv`は同じ有効時刻の位置合わせ前の推定・GT位置と四元数を保存する．比較時はこれを読み込むため，元の入力CSVを再読込する必要はない．`metadata.json`の`ape`には刻み，欠測閾値，候補・有効・欠測除外点数，有効率，補間方法，`initial`の基準時刻を保存する．`evaluated_pose_count`はAPE点数，`evaluated_estimate_pose_count`は速度評価に使用する元の推定点数，`excluded_pose_count`は評価区間外などで除外した元の推定点数である．`start_s`と`end_s`は最初と最後の有効APE時刻である．
+
+`rpe_errors.csv`は有効ペアの`grid_index`，開始時刻`timestamp`，終了時刻`timestamp_end`，時間幅`delta_sec`，合成値・成分別・時間正規化値の16指標を保存する．時刻は秒である．`metadata.json`の`rpe`にはグリッド原点，評価時間幅，刻み，欠測の閾値，候補・有効・欠測除外ペア数，有効ペアの先頭開始・末尾終了時刻，補間方法，`component_frame: gt_body_end`，`rotation_representation: rotation_vector_degrees`を記録する．各成分の座標系は統計CSVの`frame`にも保存する．有効区間の詳細はCSVのペア一覧から確認できる．`--plot`では`plots/rpe_errors.svg`も生成し，横軸は各ペアの開始時刻とする．
+
+RPEの6成分追加後の`schema_version`は`4`である．旧形式の評価結果との混在比較は拒否するため，同じ設定で再評価する．旧形式だけの比較と描画には引き続き対応するが，保存されていない成分は追加できない．
 
 ### Batch Evaluation
 
@@ -156,6 +222,10 @@ python3 slam_evaluation/cli_batch.py --config slam_evaluation/config/evaluation_
 
 比較ではGTと評価条件の一致を確認し，実際の評価区間の共通部分が全試行を合わせた区間の指定割合以上であることを要求する．既定は全バッチ共通で98%とする．各試行の統計はその試行で評価できたサンプルから計算し，実際の区間と共通部分の割合を`comparison_metadata.json`に記録する．
 
+APEでは共通の有効時刻数を全試行の有効時刻の和集合の点数で割った割合にも`min_common_interval_fraction`を適用する．共通時刻が0点または閾値未満なら比較を拒否する．共通時刻で位置合わせと統計を再計算するため，単体評価と比較結果のAPE統計が異なる場合がある．元の試行結果は変更せず，比較用の統計を`trial_statistics.csv`，再計算した位置・姿勢誤差を`ape_pose_errors/<入力順番号>.csv`，使用したグリッド番号を`ape_common_times.csv`に保存する．`comparison_metadata.json`の`ape_coverage`に共通点数・割合・各試行の有効点数・評価条件・共通の基準時刻を，`inputs[].ape_alignment_transform`に各試行の再計算した変換を保存する．速度・角速度は各単体評価の統計と位置合わせを維持する．
+
+RPEの比較統計は全入力試行で共通する有効ペアだけで再計算し，その後group内の試行を等重みで集計する．共通ペア数を全試行の有効ペアの和集合の件数で割った割合にも`min_common_interval_fraction`を適用する．0件または閾値未満なら比較を拒否する．元の各試行の`statistics.csv`は変更せず，比較用の統計を`trial_statistics.csv`に保存するため，単体評価と比較結果のRPE統計が異なる場合がある．`comparison_metadata.json`の`rpe_coverage`に共通・和集合の件数，各試行の有効件数，共通割合，評価条件を保存し，`rpe_common_pairs.csv`に使用したグリッド番号を保存する．
+
 ### Compare Saved Trials
 
 ```bash
@@ -171,14 +241,20 @@ python3 slam_evaluation/cli_compare.py \
 
 - `--labels`：入力順の一意な試行名．省略時は入力パスを使う．
 - `--groups`：入力順の手法名．同じ手法の反復試行に同じ名前を指定する．省略時は試行名を使う．
-- `--min-common-interval-fraction`：比較に必要な実評価区間の共通割合．既定は`0.98`．
+- `--min-common-interval-fraction`：比較に必要な実評価区間・有効APE時刻・有効RPEペアの共通割合．既定は`0.98`．
 - `trial_statistics.csv`：試行ごとの全統計量．
 - `group_statistics.csv`：手法ごとの試行数，RMSEとMAEそれぞれの平均・母標準偏差・最小・最大．各試行を等重みで集計する．
 - `comparison_metadata.json`：入力一覧と比較条件．`--plot`指定時は試行別RMSEの`comparison.svg`，全手法の`group_statistics.svg`，手法ごとの`trial_statistics_*.svg`も出力する．SVG内の数値は小数第3位に丸め，CSVには元の精度を残す．
 
-`--plot`指定時は各groupの`group_timeseries_*_pose.svg`と`group_timeseries_*_motion.svg`も出力する．線はgroup内の平均誤差，帯は±1標準偏差である．さらに`comparison_timeseries_pose.svg`と`comparison_timeseries_motion.svg`に全groupの平均線を重ね，位置誤差の合成値・x/y/z成分・姿勢角誤差，速度誤差と角速度誤差の合成値・x/y/z成分を比較する．各成分の値は符号付きで，設定した誤差座標系に従う．比較図は全groupに共通する時間区間を使い，帯は各groupの図で確認できる．時刻はGT開始からの経過秒にそろえ，各試行の共通区間内でのみ線形補間する．元の試行間でサンプリング時刻や周期が異なる場合も，外挿は行わない．
+`--plot`指定時は各groupの`group_timeseries_*_pose.svg`と`group_timeseries_*_motion.svg`も出力する．線はgroup内の平均誤差，帯は±1標準偏差である．さらに`comparison_timeseries_pose.svg`と`comparison_timeseries_motion.svg`に全groupの平均線を重ねる．各成分の値は符号付きで，設定した誤差座標系に従う．時刻はGT開始からの経過秒にそろえる．APE図は共通の有効時刻で位置合わせを再計算した保存済みデータを使い，欠測区間を線や帯で接続しない．速度・角速度図は従来どおり各試行の共通区間内で誤差を線形補間し，外挿は行わない．
 
-`comparison_viewer.html`はブラウザーで直接開ける選択式の比較画面である．指標と表示するgroupを選び，±1標準偏差の帯を切り替えられる．選択中の図はSVGで保存できる．図の下には選択したgroupと指標に対応する試行数，RMSEとMAEそれぞれの平均・標準偏差・最小・最大を表示する．これらの評価値は`group_statistics.csv`から読み込み，各試行の評価区間で求めた統計をgroup内で等重みに集計した値である．表示を軽くするため，埋め込む時系列は各group・各種類で最大600点に間引く．CSVと固定SVGの計算結果は変更しない．HTMLは`--plot`または`--plots-only`で生成する．
+`comparison_viewer.html`はブラウザーで直接開ける選択式の比較画面である．指標と表示するgroupを選び，±1標準偏差の帯を切り替えられる．選択中の図はSVGで保存できる．図の下には選択したgroupと指標に対応する試行数，RMSEとMAEそれぞれの平均・標準偏差・最小・最大を表示する．これらの評価値は`group_statistics.csv`から読み込む．APE・RPEは共通の有効時刻・ペアで求めた試行別統計，速度・角速度は単体評価の統計を，group内で等重みに集計した値である．表示を軽くするため，埋め込む時系列は各group・各種類で最大600点に間引く．CSVと固定SVGの計算結果は変更しない．HTMLは`--plot`または`--plots-only`で生成する．
+
+RPEは`group_timeseries_*_rpe.svg`，`comparison_timeseries_rpe.svg`およびHTMLの指標選択に追加される．RPEの比較図と統計には全試行共通の有効ペアを使い，欠測によって除外した区間は線や帯を接続しない．HTMLにはRPEの時間幅，開始時刻の刻み，共通ペア数も表示する．
+
+成分別RPEとその時間正規化値も同じCSV・グラフ・HTMLに含める．HTMLではGT区間終点の機体座標系であることと，回転成分が回転ベクトルであることを表示する．`cli_batch.py`でも追加の有効化オプションは不要である．
+
+HTMLの位置・姿勢指標にはAPEの刻み，共通点数，位置合わせ方法と`initial`の基準時刻を表示する．表示するgroupを切り替えても，位置合わせ・統計の対象は比較に入力した全試行で共通のままとする．
 
 既存の比較ディレクトリにSVGだけを追加する場合：
 
