@@ -60,19 +60,19 @@ trials:
   # Geometric augmentation +001 dir_sigma_rel 0.001 (Default)
   - label: fastlio2_geo_001_0.001_001
     group: fastlio2_geo_001_0.001
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1/20260928_004620/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1/20260930_005258/attempt_001/data/odom_001.csv
   - label: fastlio2_geo_001_0.001_002
     group: fastlio2_geo_001_0.001
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1/20260928_004620/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1/20260930_005258/attempt_002/data/odom_001.csv
   - label: fastlio2_geo_001_0.001_003
     group: fastlio2_geo_001_0.001
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1/20260928_004620/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1/20260930_005258/attempt_003/data/odom_001.csv
   - label: fastlio2_geo_001_0.001_004
     group: fastlio2_geo_001_0.001
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1/20260928_004620/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1/20260930_005258/attempt_004/data/odom_001.csv
   - label: fastlio2_geo_001_0.001_005
     group: fastlio2_geo_001_0.001
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1/20260928_004620/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1/20260930_005258/attempt_005/data/odom_001.csv
   # Geometric augmentation +001 dir_sigma_rel 0.002
   - label: fastlio2_geo_001_0.002_001
     group: fastlio2_geo_001_0.002
