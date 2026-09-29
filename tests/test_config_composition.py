@@ -47,7 +47,7 @@ class ConfigCompositionTests(unittest.TestCase):
                             self.assertEqual(config["preprocess"]["command"][:2], ["rosrun", "augslam"])
 
         with self.assertRaisesRegex(ValueError, "Unsupported experiment selection"):
-            compose_config("velodyne", "voxelmap", "longcorridor")
+            compose_config("velodyne", "voxelmap", "longcorridor", "geometry")
 
     def test_include_cycle_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -86,9 +86,12 @@ class ConfigCompositionTests(unittest.TestCase):
                              "multifloor_nvliom_augslam_spot")
             self.assertEqual(runner_type.call_args.kwargs["repeat_override"], 2)
 
-        with self.assertRaises(SystemExit) as error:
-            main(["--slam", "voxelmap", "--bag", "longcorridor"])
+        with patch("slam_experiment.cli.ExperimentRunner") as runner_type, \
+                self.assertRaises(SystemExit) as error:
+            main(["--slam", "voxelmap", "--bag", "longcorridor",
+                  "--augmentation", "geometry"])
         self.assertEqual(error.exception.code, 2)
+        runner_type.assert_not_called()
 
     def test_point_count_sweep_records_each_condition_and_repeat(self):
         for augmentation in ("spot", "geometry", "hybrid"):
@@ -130,6 +133,133 @@ class ConfigCompositionTests(unittest.TestCase):
                                        f"/cloud_augmenter_{augmentation}/num_aug_points", str(value)],
                                       commands)
                         self.assertIn(str(trial / "data"), metadata["commands"]["logger"])
+
+    def test_geometry_scale_sweep_records_conditions_and_repeats(self):
+        values = [0.00025, 0.0005, 0.001, 0.002, 0.004]
+        with tempfile.TemporaryDirectory() as directory:
+            config = compose_config("velodyne", "fastlio2", "longcorridor", "geometry")
+            config["ros"]["setup_scripts"] = []
+            config["experiment"]["result_root"] = directory
+            config["preprocess"]["params"] = {
+                "num_aug_points": 9, "dir_sigma_rel": 0.01, "rng_seed": 12345,
+            }
+            with patch("slam_experiment.cli.compose_config", return_value=config), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main([
+                    "--slam", "fastlio2", "--bag", "longcorridor",
+                    "--augmentation", "geometry", "--num-aug-points", "1",
+                    "--dir-sigma-rel", *map(str, values), "--repeat", "2", "--dry-run",
+                ]), 0)
+            self.assertEqual(config["preprocess"]["params"], {
+                "num_aug_points": 9, "dir_sigma_rel": 0.01, "rng_seed": 12345,
+            })
+            self.assertEqual(len(list(Path(directory).iterdir())), len(values))
+            for value in values:
+                condition_dir = Path(directory) / (
+                    f"longcorridor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_{value}"
+                )
+                sessions = list(condition_dir.iterdir())
+                self.assertEqual(len(sessions), 1)
+                session = sessions[0]
+                with (session / "summary.csv").open() as stream:
+                    rows = list(csv.DictReader(stream))
+                self.assertEqual([float(row["dir_sigma_rel"]) for row in rows], [value] * 2)
+                self.assertEqual([row["num_aug_points"] for row in rows], ["1"] * 2)
+                for attempt in (1, 2):
+                    metadata = yaml.safe_load(
+                        (session / f"attempt_{attempt:03d}/metadata.yaml").read_text())
+                    self.assertEqual(metadata["dir_sigma_rel"], value)
+                    self.assertEqual(metadata["num_aug_points"], 1)
+                    self.assertEqual(metadata["target_success_index"], attempt)
+                    commands = metadata["commands"]["preprocess_params"]
+                    self.assertEqual([command[:2] for command in commands],
+                                     [["rosparam", "load"]] * 2 + [["rosparam", "set"]] * 3)
+                    for parameter, expected in (("num_aug_points", "1"),
+                                                ("dir_sigma_rel", str(value)),
+                                                ("rng_seed", "12345")):
+                        self.assertIn(["rosparam", "set",
+                                       f"/cloud_augmenter_geometry/{parameter}", expected], commands)
+
+    def test_geometry_scale_sweep_with_config_preserves_fixed_parameters_and_order(self):
+        for params in ({}, {"num_aug_points": 3, "rng_seed": 17}):
+            with self.subTest(params=params), tempfile.TemporaryDirectory() as directory:
+                config = compose_config("velodyne", "nvliom", "multifloor", "geometry")
+                config.pop("_selection")
+                config["preprocess"]["params"] = params
+                path = Path(directory) / "experiment.yaml"
+                path.write_text(yaml.safe_dump(config))
+                with patch("slam_experiment.cli.ExperimentRunner") as runner_type, \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    runner_type.return_value.run.return_value = 0
+                    self.assertEqual(main(["--config", str(path), "--dir-sigma-rel",
+                                           "0.004", "0.00025", "--repeat", "3"]), 0)
+                self.assertEqual(runner_type.call_count, 2)
+                for call, value in zip(runner_type.call_args_list, (0.004, 0.00025)):
+                    condition = call.args[0]
+                    self.assertEqual(condition["preprocess"]["params"],
+                                     dict(params, dir_sigma_rel=value))
+                    self.assertEqual(condition["experiment"]["name"],
+                                     f"multifloor_nvliom_augslam_geometry_dir_sigma_rel_{value}")
+                    self.assertEqual(call.kwargs["repeat_override"], 3)
+
+    def test_geometry_scale_sweep_stops_at_failure_limit(self):
+        config = compose_config("velodyne", "nvliom", "multifloor", "geometry")
+        config["ros"]["setup_scripts"] = []
+        config["experiment"].update(required_successes=2, max_failures=1)
+        attempts = []
+        statuses = iter(["success", "success", "failed", "success", "failed"])
+
+        def run_attempt(runner, attempt, target_success_index):
+            value = runner.config["preprocess"]["params"]["dir_sigma_rel"]
+            attempts.append((value, attempt, target_success_index))
+            return {"status": next(statuses), "dir_sigma_rel": value}
+
+        with tempfile.TemporaryDirectory() as directory:
+            config["experiment"]["result_root"] = directory
+            with patch("slam_experiment.cli.load_config", return_value=config), \
+                    patch.object(ExperimentRunner, "_run_attempt", run_attempt), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["--config", "custom.yaml", "--dir-sigma-rel",
+                                       "0.004", "0.002", "0.001"]), 1)
+            self.assertEqual(attempts, [(0.004, 1, 1), (0.004, 2, 2),
+                                       (0.002, 1, 1), (0.002, 2, 1), (0.002, 3, 2)])
+            self.assertEqual(len(list(Path(directory).iterdir())), 2)
+
+    def test_geometry_scale_sweep_rejects_invalid_arguments_before_starting(self):
+        base = ["--slam", "fastlio2", "--bag", "longcorridor"]
+        invalid = [
+            ["--augmentation", "geometry", "--dir-sigma-rel", *values]
+            for values in ([], ["0"], ["-0.1"], ["nan"], ["inf"], ["-inf"],
+                           ["1e309"], ["abc"], ["0.001", "1e-3"])
+        ]
+        invalid.extend([
+            ["--augmentation", mode, "--dir-sigma-rel", "0.001"]
+            for mode in ("none", "spot", "hybrid")
+        ])
+        invalid.append(["--augmentation", "geometry", "--dir-sigma-rel", "0.001",
+                        "--num-aug-points", "1", "2"])
+        for arguments in invalid:
+            with self.subTest(arguments=arguments), \
+                    patch("slam_experiment.cli.ExperimentRunner") as runner_type, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    main(base + arguments)
+                self.assertEqual(error.exception.code, 2)
+                runner_type.assert_not_called()
+
+    def test_geometry_scale_sweep_rejects_invalid_config_before_starting(self):
+        for override in ({"params": None}, {"command": []}, {"node_name": ""},
+                         {"command": ["rosrun", "augslam", "cloud_augmenter_hybrid"]}):
+            config = compose_config("velodyne", "fastlio2", "longcorridor", "geometry")
+            config["preprocess"].update(override)
+            with self.subTest(override=override), \
+                    patch("slam_experiment.cli.load_config", return_value=config), \
+                    patch("slam_experiment.cli.ExperimentRunner") as runner_type, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    main(["--config", "custom.yaml", "--dir-sigma-rel", "0.001"])
+                self.assertEqual(error.exception.code, 2)
+                runner_type.assert_not_called()
 
     def test_point_count_sweep_stops_when_a_condition_exceeds_failure_limit(self):
         config = compose_config("velodyne", "nvliom", "multifloor", "spot")

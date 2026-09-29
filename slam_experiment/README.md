@@ -68,6 +68,29 @@ python3 slam_experiment/cli.py \
 
 結果の保存先は`<result_root>/<experiment.name>_num_aug_points_<値>/<YYYYMMDD_HHMMSS>/`となる．各試行の`metadata.yaml`と各条件の`summary.csv`に`num_aug_points`を記録する．
 
+### Geometryのdir_sigma_rel感度解析
+
+`num_aug_points`を1に固定し，`dir_sigma_rel`を切り替えて各値で成功試行5回を目標に実行する例：
+
+```bash
+python3 slam_experiment/cli.py \
+  --slam fastlio2 --bag longcorridor \
+  --augmentation geometry \
+  --num-aug-points 1 \
+  --dir-sigma-rel 0.00025 0.0005 0.001 0.002 0.004 \
+  --repeat 5
+```
+
+- `--dir-sigma-rel`：重複しない有限の正の数を1個以上指定し，指定順に実行する．geometry専用であり，0，負数，NaN，Infは指定できない
+- `--num-aug-points`：併用時は固定値を1個だけ指定する．省略時は設定YAMLの拡張点数を使用する
+- `--repeat`：各値での成功試行の目標数．上記の例は合計25回の成功を目標とし，失敗時の再試行は別途加わる．ある値で失敗数が`max_failures`を超えると次の値へ進まず終了コード`1`で停止する
+- 各試行でパラメータYAMLを読み込んだ後，`dir_sigma_rel`と指定した拡張点数をROSパラメータとして上書きする．元のYAMLは変更しない
+- `--dry-run`でコマンドと保存内容を確認できる．`--config`との併用では，`preprocess.command`を`[rosrun, augslam, cloud_augmenter_geometry]`とし，`preprocess.node_name`を指定する
+
+上記の保存先は`<result_root>/longcorridor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_<値>/<YYYYMMDD_HHMMSS>/`となる．`--num-aug-points`を省略すると，ディレクトリ名の`_num_aug_points_<値>`も省略する．各試行の`metadata.yaml`と各条件の`summary.csv`に`dir_sigma_rel`を記録する．`num_aug_points`もCLIまたは`preprocess.params`で指定した場合に記録する．
+
+`dir_sigma_rel`は変位の標準偏差を「係数 × 元点までの距離」で決める．感度解析では拡張点数，bag，再生速度，SLAM設定を揃え，成功試行のATE・RPEと失敗数を比較する．乱数シードは既存設定を引き継ぐため，自動生成を使用する場合は試行間の乱数によるばらつきも含まれる．
+
 ---
 
 ## Execution Flow
@@ -111,7 +134,7 @@ python3 slam_experiment/cli.py \
     └── ...
 ```
 
-- `summary.csv`：試行番号，目標成功番号，状態，終了理由，開始・終了時刻，所要時間，試行ディレクトリ
+- `summary.csv`：試行番号，目標成功番号，状態，終了理由，開始・終了時刻，所要時間，試行ディレクトリ．`preprocess.params`に指定した`num_aug_points`と`dir_sigma_rel`も記録する
 - `metadata.yaml`：実行コマンド，設定元のパス，待機時間，状態，終了理由，終了コードなど
 - `odometry_failure.yaml`：Odometry異常時のみ試行ディレクトリ直下に保存．詳細を`metadata.yaml`の`odometry_failure`にも転記し，`summary.csv`の`reason`には`odometry_linear_speed`，`odometry_angular_speed`，`odometry_nonfinite_pose_or_timestamp`，`odometry_invalid_quaternion`のいずれかを記録する
 - `*.log`：各プロセスの標準出力と標準エラー

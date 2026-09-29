@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 from copy import deepcopy
+import math
 import sys
 from pathlib import Path
 
@@ -30,6 +31,12 @@ def main(argv=None):
         help="Run augmentation point counts in the given order; repeat applies to each value.",
     )
     parser.add_argument(
+        "--dir-sigma-rel",
+        type=float,
+        nargs="+",
+        help="Run geometry offset scales in order; num-aug-points must be fixed if supplied.",
+    )
+    parser.add_argument(
         "--repeat",
         type=int,
         default=None,
@@ -49,6 +56,13 @@ def main(argv=None):
             parser.error("--num-aug-points values must be greater than 0")
         if len(set(args.num_aug_points)) != len(args.num_aug_points):
             parser.error("--num-aug-points values must be unique")
+    if args.dir_sigma_rel is not None:
+        if any(not math.isfinite(value) or value <= 0 for value in args.dir_sigma_rel):
+            parser.error("--dir-sigma-rel values must be finite and greater than 0")
+        if len(set(args.dir_sigma_rel)) != len(args.dir_sigma_rel):
+            parser.error("--dir-sigma-rel values must be unique")
+        if args.num_aug_points is not None and len(args.num_aug_points) != 1:
+            parser.error("--dir-sigma-rel requires a single fixed --num-aug-points value")
 
     if args.config:
         if any(value is not None for value in
@@ -67,26 +81,40 @@ def main(argv=None):
             )
         except ValueError as exc:
             parser.error(str(exc))
-    if args.num_aug_points is None:
+    if args.num_aug_points is None and args.dir_sigma_rel is None:
         runner = ExperimentRunner(config, repeat_override=args.repeat, dry_run=args.dry_run)
         return runner.run()
 
     preprocess = config.get("preprocess", {})
+    option = "--dir-sigma-rel" if args.dir_sigma_rel is not None else "--num-aug-points"
     if not preprocess.get("command") or not preprocess.get("node_name"):
-        parser.error("--num-aug-points requires augmentation with a preprocess command and node_name")
+        parser.error(f"{option} requires augmentation with a preprocess command and node_name")
     if not isinstance(preprocess.get("params", {}), dict):
         parser.error("preprocess.params must be a mapping")
+    if args.dir_sigma_rel is not None:
+        if preprocess["command"][:3] != ["rosrun", "augslam", "cloud_augmenter_geometry"]:
+            parser.error("--dir-sigma-rel requires the geometry preprocess command "
+                         "(rosrun augslam cloud_augmenter_geometry)")
+        parameter = "dir_sigma_rel"
+        values = args.dir_sigma_rel
+    else:
+        parameter = "num_aug_points"
+        values = args.num_aug_points
 
-    for value in args.num_aug_points:
+    for value in values:
         condition = deepcopy(config)
-        condition["preprocess"].setdefault("params", {})["num_aug_points"] = value
+        params = condition["preprocess"].setdefault("params", {})
         name = config["experiment"].get("name", "experiment")
-        condition["experiment"]["name"] = f"{name}_num_aug_points_{value}"
-        print(f"[num_aug_points={value}]")
+        if args.dir_sigma_rel is not None and args.num_aug_points is not None:
+            params["num_aug_points"] = args.num_aug_points[0]
+            name += f"_num_aug_points_{args.num_aug_points[0]}"
+        params[parameter] = value
+        condition["experiment"]["name"] = f"{name}_{parameter}_{value}"
+        print(f"[{parameter}={value}]")
         runner = ExperimentRunner(condition, repeat_override=args.repeat, dry_run=args.dry_run)
         result = runner.run()
         if result != 0:
-            print(f"Stopping: num_aug_points={value} did not reach the success target.")
+            print(f"Stopping: {parameter}={value} did not reach the success target.")
             return result
     return 0
 

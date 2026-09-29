@@ -123,8 +123,9 @@ class ExperimentRunner:
             "selection": self.config.get("_selection"),
         }
         preprocess_params_config = self.config.get("preprocess", {}).get("params", {})
-        if "num_aug_points" in preprocess_params_config:
-            metadata["num_aug_points"] = preprocess_params_config["num_aug_points"]
+        for parameter in ("num_aug_points", "dir_sigma_rel"):
+            if parameter in preprocess_params_config:
+                metadata[parameter] = preprocess_params_config[parameter]
         self._write_yaml(trial_dir / "metadata.yaml", metadata)
 
         if self.dry_run:
@@ -508,8 +509,9 @@ class ExperimentRunner:
             "duration_s",
             "trial_dir",
         ]
-        if "num_aug_points" in result:
-            columns.append("num_aug_points")
+        for parameter in ("num_aug_points", "dir_sigma_rel"):
+            if parameter in result:
+                columns.append(parameter)
         write_header = not self.summary_path.exists()
 
         with self.summary_path.open("a", newline="", encoding="utf-8") as f:
