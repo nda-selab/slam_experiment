@@ -14,7 +14,7 @@ resource_monitor:
   node_name: /nv_lidar_inertial_mapping_node
   sampling_hz: 1.0
 bag_end_detector:
-  enabled: false
+  enabled: true
   cloud_topic: /augmented_cloud
   cloud_quiet_time_s: 2.0
   odom_quiet_time_s: 2.0
