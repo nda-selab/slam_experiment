@@ -15,8 +15,9 @@
 | `resource_monitor` | `enabled` | bool | CPU・メモリ監視．既定は無効．`psutil`が必要 |
 | `resource_monitor` | `node_name` | string | 監視するROSノード名 |
 | `resource_monitor` | `sampling_hz` | float | リソース監視の周期 [Hz] |
-| `bag_end_detector` | `enabled` | bool | 無通信による単独loggerの自動終了．実験制御から起動する場合は無効のまま使用 |
+| `bag_end_detector` | `enabled` | bool | 無通信によるloggerの自動終了と点群を起点とする経過実時間の記録．付属設定では有効 |
 | `bag_end_detector` | `cloud_topic` | string | 終了判定に使用する`PointCloud2`トピック．機能を有効にする場合は必須 |
+| `bag_end_detector` | `raw_cloud_topic` | string | 前処理前の初回受信時刻を記録する`PointCloud2`トピック．付属設定は`/velodyne_points`．省略時は記録しない |
 | `bag_end_detector` | `cloud_quiet_time_s` | float | 点群の最終受信から無通信とみなすまでの実時間 [s] |
 | `bag_end_detector` | `odom_quiet_time_s` | float | Odometryの最終受信から無通信とみなすまでの実時間 [s] |
 | `bag_end_detector` | `clock_quiet_time_s` | float | `/clock`の最終受信から無通信とみなすまでの実時間 [s] |
@@ -24,6 +25,23 @@
 | `ground_truth` | `csv_path` | string | オフライン解析用の正解軌跡CSV．空文字列で未指定．相対パスはこのYAMLの位置を基準に解決 |
 
 自動終了を有効にすると，点群または`/clock`の無通信とOdometryの無通信を確認してloggerを終了する．Odometryを一度も受信しなかった場合は，点群の無通信で終了する．各無通信時間と確認周期には正の値を指定する．
+
+## 経過実時間の記録
+
+付属設定では`bag_end_detector.enabled: true`により，logger終了時に`summary_runtime_<番号>.csv`を出力する．実験ランナー使用時の保存先は各試行の`data/`である．
+
+| Column | Description |
+|---|---|
+| `raw_cloud_first_wall_s` | A：`/velodyne_points`の初回受信時刻（Unix時刻，秒） |
+| `raw_cloud_to_last_odom_s` | C−A：前処理前の点群初回受信からOdometry最終受信までの経過実時間 [s] |
+| `cloud_to_last_odom_s` | C−B：`/augmented_cloud`初回受信からOdometry最終受信までの経過実時間 [s]（既存項目） |
+| `wall_elapsed_s` | logger起動から終了までの経過実時間 [s] |
+
+時刻はloggerの受信コールバックで`time.time()`により取得する．メッセージの`header.stamp`やROSシミュレーション時刻ではない．OS時計の補正の影響を受ける．Aは最初の1回だけ保存し，後続の点群で更新しない．`/augmented_cloud`が流れない条件でも，前処理前の点群とOdometryを受信できればC−Aを記録する．
+
+新規2項目は必要な受信時刻がない場合に空欄となる．既存の`cloud_to_last_odom_s`は計測できない場合に従来どおり`0.0`となる．前処理前の点群購読には`bag_end_detector.enabled: true`が必要であり，終了判定は引き続き`cloud_topic`と`/clock`，Odometryの無通信を使用する．
+
+C−Aには入力待ちと前処理・SLAMの処理が含まれる．C−AとC−Bの差は初回点群の前処理出力までの遅延であり，全点群の前処理単独の累積処理時間ではない．
 
 ## Odometry異常検出
 

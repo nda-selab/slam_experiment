@@ -58,7 +58,10 @@ class BundledLoggerTests(unittest.TestCase):
         rospy.init_node = lambda *args: None
         rospy.loginfo = lambda *args: None
         rospy.on_shutdown = shutdown.append
-        rospy.Subscriber = lambda topic, message_type, callback, **kwargs: callbacks.append(callback)
+        rospy.Subscriber = lambda topic, message_type, callback, **kwargs: (
+            callbacks.append(callback) if topic == '/Odometry' else None)
+        rospy.Duration = lambda value: value
+        rospy.Timer = lambda *args: None
         pose = types.SimpleNamespace(position=types.SimpleNamespace(x=1, y=2, z=3),
                                      orientation=types.SimpleNamespace(x=0, y=0, z=0, w=1))
         message = types.SimpleNamespace(header=types.SimpleNamespace(
@@ -80,11 +83,15 @@ class BundledLoggerTests(unittest.TestCase):
         nav = types.ModuleType('nav_msgs')
         nav.msg = types.ModuleType('nav_msgs.msg')
         nav.msg.Odometry = object
+        sensor = types.ModuleType('sensor_msgs.msg')
+        sensor.PointCloud2 = object
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'attempt_001/data'
-            with patch.dict(sys.modules, {'rospy': rospy, 'nav_msgs': nav, 'nav_msgs.msg': nav.msg}):
+            with patch.dict(sys.modules, {'rospy': rospy, 'nav_msgs': nav, 'nav_msgs.msg': nav.msg,
+                                         'sensor_msgs.msg': sensor}):
                 # Ensure the module binds to this test's ROS stub.
                 sys.modules.pop('slam_logger.odom_logger', None)
+                sys.modules.pop('slam_logger.bag_end_detector', None)
                 with patch.object(sys, 'argv', ['cli.py', '--config',
                                   str(ROOT / 'slam_logger/config/fastlio2.yaml'),
                                   '--output-dir', str(output)]), \

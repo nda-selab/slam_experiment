@@ -5,7 +5,7 @@ odometry:
 odometry_performance:
   enabled: false
 odometry_health:
-  enabled: true
+  enabled: false
   max_linear_speed_m_s: 5.0
   max_angular_speed_deg_s: 180.0
   consecutive_violations: 1
@@ -16,6 +16,7 @@ resource_monitor:
 bag_end_detector:
   enabled: true
   cloud_topic: /augmented_cloud
+  raw_cloud_topic: /velodyne_points
   cloud_quiet_time_s: 2.0
   odom_quiet_time_s: 2.0
   clock_quiet_time_s: 2.0

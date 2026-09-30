@@ -58,11 +58,17 @@ def main():
             cloud_elapsed = 0.0
             if detector is not None and detector.cloud_first is not None and sample['last_wall'] is not None:
                 cloud_elapsed = sample['last_wall'] - detector.cloud_first
+            raw_cloud_first = detector.raw_cloud_first if detector is not None else None
+            raw_cloud_elapsed = None
+            if raw_cloud_first is not None and sample['last_wall'] is not None:
+                raw_cloud_elapsed = sample['last_wall'] - raw_cloud_first
             summary = {'wall_elapsed_s': elapsed, 'cpu_time_total_s': cpu,
                        'cpu_time_per_wall_s': cpu / elapsed if elapsed > 1e-6 else 0.0,
                        'odom_samples': sample['count'], 'odom_hz_mean': sample['mean_hz'],
                        'rss_mb_peak': monitor.rss_peak if monitor is not None else 0.0,
-                       'cloud_to_last_odom_s': cloud_elapsed}
+                       'cloud_to_last_odom_s': cloud_elapsed,
+                       'raw_cloud_first_wall_s': raw_cloud_first,
+                       'raw_cloud_to_last_odom_s': raw_cloud_elapsed}
             with (output_dir / ('summary_runtime_' + suffix + '.csv')).open('x', newline='', encoding='utf-8') as stream:
                 writer = csv.DictWriter(stream, fieldnames=summary)
                 writer.writeheader()
