@@ -27,6 +27,18 @@
     .toggle { display: flex; align-items: center; gap: 7px; }
     #chart { display: block; width: 100%; height: auto; }
     #status { min-height: 1.4em; margin: 10px 0 0; color: #475467; }
+    #trajectory-chart { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+    #trajectory-chart:active { cursor: grabbing; }
+    #trajectory-trials { max-height: 420px; overflow: auto; }
+    .trial { padding-left: 20px; font-size: 0.9rem; }
+    .trajectory-style { display: flex; gap: 8px; align-items: center; margin: 0 0 10px 20px; }
+    .trajectory-style input[type="color"] { width: 38px; height: 32px; padding: 2px; flex: none; }
+    .trajectory-style select { min-width: 0; padding: 4px; font-size: 0.85rem; }
+    .axis-range { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; margin: 6px 0; }
+    .axis-range input { min-width: 0; width: 100%; box-sizing: border-box; padding: 5px; }
+    #trajectory-range-error { color: #b42318; font-size: 0.85rem; margin: 5px 0; }
+    input[aria-invalid="true"] { outline: 2px solid #b42318; }
+    #trajectory-status { margin-top: 12px; }
     h2 { font-size: 1.15rem; margin: 24px 0 8px; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -64,6 +76,35 @@
         </table>
       </div>
       <p id="stats-note" class="table-note"></p>
+    </section>
+  </div>
+  <h2>GT・試行別の軌跡</h2>
+  <p>比較時のAPEと同じ位置合わせ・共通有効時刻で表示する．右手XYZ座標系（X × Y = Z），各軸の単位はm，縮尺は等しい．</p>
+  <div class="layout">
+    <section class="panel" aria-label="軌跡の表示設定">
+      <div class="field"><label for="trajectory-view">表示方向</label>
+        <select id="trajectory-view"><option value="3d">3D空間</option><option value="xy">XY平面</option><option value="xz">XZ平面</option></select>
+      </div>
+      <label class="toggle"><input id="trajectory-gt" type="checkbox" checked>GTを表示</label>
+      <div id="trajectory-gt-style"></div>
+      <div class="actions"><button id="trajectory-all" type="button">試行を全選択</button><button id="trajectory-none" type="button">試行を全解除</button></div>
+      <div id="trajectory-trials" aria-label="group・試行の選択"></div>
+      <fieldset class="field">
+        <legend>軸範囲 [m]</legend>
+        <div class="axis-range"><span>X</span><input id="trajectory-x-min" type="number" step="any" placeholder="最小値" aria-label="X軸の最小値"><input id="trajectory-x-max" type="number" step="any" placeholder="最大値" aria-label="X軸の最大値"></div>
+        <div class="axis-range"><span>Y</span><input id="trajectory-y-min" type="number" step="any" placeholder="最小値" aria-label="Y軸の最小値"><input id="trajectory-y-max" type="number" step="any" placeholder="最大値" aria-label="Y軸の最大値"></div>
+        <div class="axis-range"><span>Z</span><input id="trajectory-z-min" type="number" step="any" placeholder="最小値" aria-label="Z軸の最小値"><input id="trajectory-z-max" type="number" step="any" placeholder="最大値" aria-label="Z軸の最大値"></div>
+        <p class="table-note">軸ごとに両欄を空欄にすると自動設定．</p>
+        <p id="trajectory-range-error" role="alert"></p>
+        <div class="actions"><button id="trajectory-apply-range" type="button">範囲を適用</button><button id="trajectory-auto-range" type="button">全軸を自動に戻す</button></div>
+      </fieldset>
+      <div class="actions"><button id="trajectory-zoom-in" type="button" aria-label="軌跡を拡大">＋</button><button id="trajectory-zoom-out" type="button" aria-label="軌跡を縮小">−</button><button id="trajectory-reset" type="button">視点をリセット</button></div>
+      <div class="actions"><button id="trajectory-download" type="button">軌跡をSVG保存</button></div>
+      <p class="table-note">3D：ドラッグで回転，Shift＋ドラッグで移動．XY・XZ：ドラッグで移動．ホイールまたは＋／−で拡大縮小．キーボードでは図にフォーカスし，矢印キーで回転・移動，＋／−で拡大縮小，Homeでリセット．</p>
+    </section>
+    <section class="panel" aria-label="軌跡グラフ">
+      <svg id="trajectory-chart" viewBox="0 0 1000 560" tabindex="0" role="img" aria-label="GTと各試行の軌跡" aria-describedby="trajectory-status"></svg>
+      <p id="trajectory-status" role="status" aria-live="polite"></p>
     </section>
   </div>
 </main>
@@ -320,5 +361,6 @@
   draw();
 })();
 </script>
+<script>/* TRAJECTORY_SCRIPT */</script>
 </body>
 </html>

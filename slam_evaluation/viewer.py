@@ -1,4 +1,4 @@
-"""Build a standalone browser viewer from saved group error series."""
+"""Build a standalone browser viewer from saved errors and aligned trajectories."""
 import json
 from pathlib import Path
 
@@ -7,7 +7,46 @@ import numpy as np
 
 
 TEMPLATE = Path(__file__).with_name('comparison_viewer.html')
+TRAJECTORY_SCRIPT = Path(__file__).with_name('trajectory_viewer.js')
 MAX_VIEWER_POINTS = 600
+MAX_TRAJECTORY_POINTS = 2000
+
+
+def trajectory_segments(frame, label):
+    """Bound display points while keeping breaks, even across skipped rows."""
+    positions = frame[[f'position_{axis}_{label}' for axis in 'xyz']].to_numpy()
+    valid = np.isfinite(positions).all(axis=1)
+    breaks = ((np.diff(frame.segment_id.to_numpy()) != 0)
+              | (np.diff(frame.grid_index.to_numpy()) != 1)
+              | ~valid[:-1] | ~valid[1:])
+    segments = np.r_[0, np.cumsum(breaks)]
+    indices = np.linspace(0, len(frame) - 1, min(len(frame), MAX_TRAJECTORY_POINTS), dtype=int)
+    result, previous = [], None
+    for index in indices:
+        if not valid[index]:
+            previous = None
+            continue
+        if previous != segments[index]:
+            result.append([])
+        result[-1].append(positions[index].tolist())
+        previous = segments[index]
+    return result
+
+
+def viewer_trajectories(output, metadata):
+    """Reuse comparison APE poses; never substitute independently aligned trials."""
+    sources = metadata.get('inputs', [])
+    if not sources or not all(source.get('ape_pose_csv') for source in sources):
+        return None
+    trials, truth = [], None
+    for source in sources:
+        frame = pd.read_csv(output / source['ape_pose_csv'])
+        if truth is None:
+            truth = trajectory_segments(frame, 'gt')
+        trials.append({'label': source['label'], 'group': source['group'],
+                       'segments': trajectory_segments(frame, 'est'), 'point_count': len(frame)})
+    return {'gt': truth, 'trials': trials, 'max_points': MAX_TRAJECTORY_POINTS,
+            'alignment': metadata.get('ape_coverage', {}).get('alignment', 'unknown')}
 
 
 def viewer_values(values, indices):
@@ -47,7 +86,9 @@ def write_comparison_viewer(series, output):
     metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
     payload = json.dumps({'groups': list(groups.values()), 'metrics': metrics,
                           'statistics': statistics.to_dict('records'),
+                          'trajectories': viewer_trajectories(output, metadata),
                           'rpe': metadata.get('rpe_coverage'), 'ape': metadata.get('ape_coverage')},
                          ensure_ascii=False, allow_nan=False).replace('<', '\\u003c')
     html = TEMPLATE.read_text(encoding='utf-8').replace('/* DATA_PLACEHOLDER */', payload)
+    html = html.replace('/* TRAJECTORY_SCRIPT */', TRAJECTORY_SCRIPT.read_text(encoding='utf-8'))
     (output / 'comparison_viewer.html').write_text(html, encoding='utf-8')
