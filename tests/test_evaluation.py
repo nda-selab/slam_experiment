@@ -161,7 +161,14 @@ class EvaluationTests(unittest.TestCase):
             write_comparison_viewer({'pose': [('method', grid, aggregate)]}, root / 'comparison')
             html = (root / 'comparison/comparison_viewer.html').read_text()
             payload = html.split('<script id="plot-data" type="application/json">', 1)[1].split('</script>', 1)[0]
-            self.assertEqual(json.loads(payload)['ape']['alignment_reference_s'], 0.5)
+            viewer = json.loads(payload)
+            self.assertEqual(viewer['ape']['alignment_reference_s'], 0.5)
+            trajectories = viewer['trajectories']
+            self.assertEqual(trajectories['alignment'], 'initial')
+            np.testing.assert_allclose(trajectories['gt'][0], a[[f'position_{axis}_gt' for axis in 'xyz']])
+            for trial, frame in zip(trajectories['trials'], (a, b)):
+                np.testing.assert_allclose(trial['segments'][0], frame[[f'position_{axis}_est' for axis in 'xyz']])
+                self.assertEqual(trial['point_count'], 36)
 
     def test_ape_comparison_refits_se3_on_common_times(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -441,6 +448,7 @@ class EvaluationTests(unittest.TestCase):
             self.assertNotIn(name, html)
             payload = html.split('<script id="plot-data" type="application/json">', 1)[1].split('</script>', 1)[0]
             parsed = json.loads(payload)
+            self.assertIsNone(parsed['trajectories'])
             self.assertEqual(parsed['groups'][0]['name'], name)
             self.assertEqual(parsed['statistics'][0]['rmse_mean'], 1.25)
             self.assertEqual(parsed['statistics'][0]['mae_std'], 0.1)
