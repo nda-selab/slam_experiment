@@ -27,7 +27,7 @@ python3 slam_experiment/cli.py \
   --slam fastlio2 --bag longcorridor
 ```
 
-AugSLAM の Spreading を加えた例：
+AugSLAM の Spot を加えた例：
 
 ```bash
 python3 slam_experiment/cli.py \
@@ -60,6 +60,7 @@ python3 slam_experiment/cli.py \
 ```
 
 - `--num-aug-points`：重複しない正の整数を1個以上指定し，指定順に実行する．`spot`，`geometry`，`hybrid`で使用できる
+- `nn`は最近傍点との中点を対象点あたり最大1点生成し，`num_aug_points`を使用しない．`--augmentation nn`と`--num-aug-points`の併用は実験開始前にエラーとする．`--config`で`rosrun augslam cloud_augmenter_nn`を指定した場合も同様である
 - `--repeat`：各値での成功試行の目標数．省略時は`experiment.required_successes`を使用する．上記の例では合計25回の成功試行を目標とする
 - 各試行でパラメータYAMLを読み込んだ後，ROSパラメータ`num_aug_points`を上書きして前処理ノードを起動する．元のYAMLは変更しない
 - 成功数・失敗数は値ごとに数える．ある値で失敗数が`max_failures`を超えた場合，全体を終了コード`1`で停止し，次の値は実行しない

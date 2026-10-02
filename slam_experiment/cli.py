@@ -21,14 +21,15 @@ def main(argv=None):
     parser.add_argument("--slam", choices=("fastlio2", "nvliom", "voxelmap"), help="SLAM to use.")
     parser.add_argument("--bag", choices=("longcorridor", "multifloor"), help="Bag to play.")
     parser.add_argument(
-        "--augmentation", choices=("none", "spot", "geometry", "hybrid"),
+        "--augmentation", choices=("none", "spot", "geometry", "hybrid", "nn"),
         help="Point cloud augmentation (default: none).",
     )
     parser.add_argument(
         "--num-aug-points",
         type=int,
         nargs="+",
-        help="Run augmentation point counts in the given order; repeat applies to each value.",
+        help="Run augmentation point counts for spot, geometry or hybrid in the given order; "
+             "repeat applies to each value (not supported for nn).",
     )
     parser.add_argument(
         "--dir-sigma-rel",
@@ -91,6 +92,10 @@ def main(argv=None):
         parser.error(f"{option} requires augmentation with a preprocess command and node_name")
     if not isinstance(preprocess.get("params", {}), dict):
         parser.error("preprocess.params must be a mapping")
+    if (args.num_aug_points is not None
+            and preprocess["command"][:3] == ["rosrun", "augslam", "cloud_augmenter_nn"]):
+        parser.error("--num-aug-points is not supported for nn: "
+                     "cloud_augmenter_nn does not use num_aug_points")
     if args.dir_sigma_rel is not None:
         if preprocess["command"][:3] != ["rosrun", "augslam", "cloud_augmenter_geometry"]:
             parser.error("--dir-sigma-rel requires the geometry preprocess command "

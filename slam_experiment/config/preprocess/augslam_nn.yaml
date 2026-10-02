@@ -1,0 +1,12 @@
+ros:
+  setup_scripts:
+  - ~/ws_preprocess/ws_augslam/devel/setup.bash
+preprocess:
+  node_name: cloud_augmenter_nn
+  param_files:
+  - ~/ws_preprocess/ws_augslam/src/augslam/config/common.yaml
+  - ~/ws_preprocess/ws_augslam/src/augslam/config/nn.yaml
+  command:
+  - rosrun
+  - augslam
+  - cloud_augmenter_nn
