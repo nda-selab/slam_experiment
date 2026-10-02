@@ -26,7 +26,7 @@ class ConfigCompositionTests(unittest.TestCase):
                            ("multifloor", ("fastlio2", "nvliom", "voxelmap"))):
             for slam in slams:
                 package, launch_prefix = slam_launches[slam]
-                for augmentation in ("none", "spot", "geometry", "hybrid"):
+                for augmentation in ("none", "spot", "geometry", "hybrid", "nn"):
                     with self.subTest(bag=bag, slam=slam, augmentation=augmentation):
                         config = compose_config("velodyne", slam, bag, augmentation)
                         self.assertEqual(config["ros"]["setup_scripts"][0],
@@ -44,7 +44,11 @@ class ConfigCompositionTests(unittest.TestCase):
                         )
                         if augmentation != "none":
                             self.assertNotIn("mark_intensity", config["preprocess"].get("params", {}))
-                            self.assertEqual(config["preprocess"]["command"][:2], ["rosrun", "augslam"])
+                            self.assertEqual(config["preprocess"]["command"],
+                                             ["rosrun", "augslam", f"cloud_augmenter_{augmentation}"])
+                            self.assertEqual(config["preprocess"]["node_name"], f"cloud_augmenter_{augmentation}")
+                            self.assertEqual([Path(path).name for path in config["preprocess"]["param_files"]],
+                                             ["common.yaml", f"{augmentation}.yaml"])
 
         with self.assertRaisesRegex(ValueError, "Unsupported experiment selection"):
             compose_config("velodyne", "voxelmap", "longcorridor", "geometry")
@@ -92,6 +96,47 @@ class ConfigCompositionTests(unittest.TestCase):
                   "--augmentation", "geometry"])
         self.assertEqual(error.exception.code, 2)
         runner_type.assert_not_called()
+
+    def test_nn_cli_dry_run_loads_parameters_without_point_count(self):
+        config = compose_config("velodyne", "nvliom", "multifloor", "nn")
+        with tempfile.TemporaryDirectory() as directory:
+            config["ros"]["setup_scripts"] = []
+            config["experiment"]["result_root"] = directory
+            with patch("slam_experiment.cli.compose_config", return_value=config), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["--slam", "nvliom", "--bag", "multifloor",
+                                       "--augmentation", "nn", "--repeat", "1", "--dry-run"]), 0)
+            paths = list(Path(directory).glob("multifloor_nvliom_augslam_nn/*/attempt_001/metadata.yaml"))
+            self.assertEqual(len(paths), 1)
+            metadata = yaml.safe_load(paths[0].read_text())
+            self.assertEqual(metadata["commands"]["preprocess"], ["rosrun", "augslam", "cloud_augmenter_nn"])
+            self.assertEqual(metadata["commands"]["preprocess_params"], [
+                ["rosparam", "load", str(Path(path).expanduser()), "/cloud_augmenter_nn"]
+                for path in config["preprocess"]["param_files"]
+            ])
+            self.assertIn(str(CONFIG_DIR / "preprocess/augslam_nn.yaml"), metadata["included_config_files"])
+
+    def test_nn_rejects_point_counts_from_selection_or_config_before_starting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = compose_config("velodyne", "nvliom", "multifloor", "nn")
+            # Identify the executable even if its ROS node name is remapped.
+            config["preprocess"]["node_name"] = "custom_nn"
+            config["preprocess"]["command"].append("__name:=custom_nn")
+            path = Path(directory) / "nn.yaml"
+            path.write_text(yaml.safe_dump(config))
+            selections = [["--slam", "nvliom", "--bag", "multifloor", "--augmentation", "nn"],
+                          ["--config", str(path)]]
+            for selection in selections:
+                for values in (["1"], ["1", "5"]):
+                    for dry_run in ([], ["--dry-run"]):
+                        with self.subTest(selection=selection, values=values, dry_run=dry_run), \
+                                patch("slam_experiment.cli.ExperimentRunner") as runner_type, \
+                                contextlib.redirect_stderr(io.StringIO()) as stderr:
+                            with self.assertRaises(SystemExit) as error:
+                                main(selection + ["--num-aug-points", *values, *dry_run])
+                            self.assertEqual(error.exception.code, 2)
+                            self.assertIn("--num-aug-points is not supported for nn", stderr.getvalue())
+                            runner_type.assert_not_called()
 
     def test_point_count_sweep_records_each_condition_and_repeat(self):
         for augmentation in ("spot", "geometry", "hybrid"):
@@ -234,7 +279,7 @@ class ConfigCompositionTests(unittest.TestCase):
         ]
         invalid.extend([
             ["--augmentation", mode, "--dir-sigma-rel", "0.001"]
-            for mode in ("none", "spot", "hybrid")
+            for mode in ("none", "spot", "hybrid", "nn")
         ])
         invalid.append(["--augmentation", "geometry", "--dir-sigma-rel", "0.001",
                         "--num-aug-points", "1", "2"])
