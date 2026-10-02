@@ -25,6 +25,23 @@ trials:
     group: fastlio2
     csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_005/data/odom_001.csv
 
+  # NN-Mid augmentation +001
+  - label: fastlio2_nn_001_001
+    group: fastlio2_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_nn/20261001_225955/attempt_001/data/odom_001.csv
+  - label: fastlio2_nn_001_002
+    group: fastlio2_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_nn/20261001_225955/attempt_002/data/odom_001.csv
+  - label: fastlio2_nn_001_003
+    group: fastlio2_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_nn/20261001_225955/attempt_003/data/odom_001.csv
+  - label: fastlio2_nn_001_004
+    group: fastlio2_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_nn/20261001_225955/attempt_004/data/odom_001.csv
+  - label: fastlio2_nn_001_005
+    group: fastlio2_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2_augslam_nn/20261001_225955/attempt_005/data/odom_001.csv
+
   # Spot augmentation +001
   - label: fastlio2_spot_001_001
     group: fastlio2_spot_001

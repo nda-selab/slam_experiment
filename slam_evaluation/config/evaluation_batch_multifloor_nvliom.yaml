@@ -25,6 +25,23 @@ trials:
     group: nvliom
     csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20260928_125436/attempt_005/data/odom_001.csv
 
+  # NN-Mid augmentation +001
+  - label: nvliom_nn_001_001
+    group: nvliom_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_nn/20261001_233624/attempt_001/data/odom_001.csv
+  - label: nvliom_nn_001_002
+    group: nvliom_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_nn/20261001_233624/attempt_002/data/odom_001.csv
+  - label: nvliom_nn_001_003
+    group: nvliom_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_nn/20261001_233624/attempt_003/data/odom_001.csv
+  - label: nvliom_nn_001_004
+    group: nvliom_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_nn/20261001_233624/attempt_004/data/odom_001.csv
+  - label: nvliom_nn_001_005
+    group: nvliom_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_nn/20261001_233624/attempt_005/data/odom_001.csv
+
   # Spot augmentation +001
   - label: nvliom_spot_001_001
     group: nvliom_spot_001
