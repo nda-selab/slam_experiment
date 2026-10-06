@@ -1,0 +1,16 @@
+ros:
+  setup_scripts:
+  - ~/ws_slam/ws_loglio2/devel/setup.bash
+slam:
+  command:
+  - roslaunch
+  - log_lio
+  - mapping_vlp16_longcorridor.launch
+logger:
+  command:
+  - python3
+  - '{repo_root}/slam_logger/cli.py'
+  - --config
+  - '{repo_root}/slam_logger/config/loglio2.yaml'
+  - --output-dir
+  - '{trial_dir}/data'

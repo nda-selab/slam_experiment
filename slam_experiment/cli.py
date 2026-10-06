@@ -18,7 +18,7 @@ def main(argv=None):
     )
     parser.add_argument("--config", help="Existing experiment YAML configuration file.")
     parser.add_argument("--sensor", choices=("velodyne",), help="Sensor to use (default: velodyne).")
-    parser.add_argument("--slam", choices=("fastlio2", "nvliom", "voxelmap"), help="SLAM to use.")
+    parser.add_argument("--slam", choices=("fastlio2", "nvliom", "voxelmap", "loglio2"), help="SLAM to use.")
     parser.add_argument("--bag", choices=("longcorridor", "multifloor"), help="Bag to play.")
     parser.add_argument(
         "--augmentation", choices=("none", "spot", "geometry", "hybrid", "nn"),
