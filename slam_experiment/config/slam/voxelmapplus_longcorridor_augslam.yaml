@@ -1,0 +1,16 @@
+ros:
+  setup_scripts:
+  - ~/ws_slam/ws_voxelmapplus/devel/setup.bash
+slam:
+  command:
+  - roslaunch
+  - voxel_map_plus
+  - mapping_vlp16_longcorridor_aug.launch
+logger:
+  command:
+  - python3
+  - '{repo_root}/slam_logger/cli.py'
+  - --config
+  - '{repo_root}/slam_logger/config/voxelmapplus.yaml'
+  - --output-dir
+  - '{trial_dir}/data'
