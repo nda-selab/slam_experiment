@@ -1,0 +1,58 @@
+# All paths below are relative to this YAML file.
+evaluation_config: evaluation.yaml
+gt_csv: /home/yozefu03/data/SubTMRS_longCorridor/ground_truth_path.csv
+estimate_time_unit: s
+gt_time_unit: ns
+# Seconds from the first GT timestamp; applies to metrics and plots.
+time_min: null
+time_max: null
+output_dir: ../../results/longcorridor_loglio2
+trials:
+  # No augmentation 
+  - label: loglio2_001
+    group: loglio2
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_103921/attempt_001/data/odom_001.csv
+  - label: loglio2_002
+    group: loglio2
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_103921/attempt_002/data/odom_001.csv
+  - label: loglio2_003
+    group: loglio2
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_103921/attempt_003/data/odom_001.csv
+  - label: loglio2_004
+    group: loglio2
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_103921/attempt_004/data/odom_001.csv
+  - label: loglio2_005
+    group: loglio2
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_103921/attempt_005/data/odom_001.csv
+  # No augmentation test 01
+  - label: loglio2_test_01_001
+    group: loglio2_test_01
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_111343/attempt_001/data/odom_001.csv
+  - label: loglio2_test_01_002
+    group: loglio2_test_01
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_111343/attempt_002/data/odom_001.csv
+  - label: loglio2_test_01_003
+    group: loglio2_test_01
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_111343/attempt_003/data/odom_001.csv
+  - label: loglio2_test_01_004
+    group: loglio2_test_01
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_111343/attempt_004/data/odom_001.csv
+  - label: loglio2_test_01_005
+    group: loglio2_test_01
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_111343/attempt_005/data/odom_001.csv
+  # No augmentation test 02
+  - label: loglio2_test_02_001
+    group: loglio2_test_02
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_120756/attempt_002/data/odom_001.csv
+  - label: loglio2_test_02_002
+    group: loglio2_test_02
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_120756/attempt_003/data/odom_001.csv
+  - label: loglio2_test_02_003
+    group: loglio2_test_02
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_120756/attempt_006/data/odom_001.csv
+  - label: loglio2_test_02_004
+    group: loglio2_test_02
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_120756/attempt_007/data/odom_001.csv
+  - label: loglio2_test_02_005
+    group: loglio2_test_02
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_loglio2/20261006_120756/attempt_009/data/odom_001.csv
