@@ -208,7 +208,7 @@ python3 slam_evaluation/cli_batch.py --config slam_evaluation/config/evaluation_
 ```
 
 - `--config`：対象一覧YAMLを指定（必須）．`evaluation_config`，`gt_csv`，`estimate_time_unit`，`gt_time_unit`，`time_min`，`time_max`，`output_dir`，`trials`を記述する．
-- `--plot`：各試行の誤差・統計表，比較グラフ，手法別・試行別統計表，group平均誤差時系列のSVGを追加保存する．
+- `--plot`：2試行以上の場合に`comparison/comparison_viewer.html`を追加保存する．各試行・比較結果のSVGは一括出力しない．必要な図はHTML画面からSVG保存できる．HTMLの時系列表示とそのSVGは最大600点に間引かれるが，CSVと評価値には影響しない．1試行の場合はHTMLも生成しない．
 - `label`：一意な試行名であり，出力ディレクトリ名にも使用する．`/`，`\`，`.`，`..`は使用できない．
 - `group`：手法名．同一手法の反復試行に同じ名前を指定する．
 - `csv`：評価する推定軌跡CSV．各試行に`label`，`group`，`csv`を指定する．

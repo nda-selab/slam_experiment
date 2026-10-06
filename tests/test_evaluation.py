@@ -456,7 +456,7 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual(len(parsed['groups'][0]['series']['pose']['time']), 600)
             self.assertEqual(parsed['groups'][0]['series']['pose']['time'][-1], 10)
 
-    def test_batch_cli_relative_paths_groups_and_plots(self):
+    def test_batch_cli_relative_paths_groups_and_html_only(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             config_dir = root / 'config'
@@ -484,29 +484,21 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual((row.trial_count, row.rmse_mean, row.rmse_std), (2, 2, 1))
             self.assertEqual((row.mae_mean, row.mae_std, row.mae_min, row.mae_max),
                              (2, 1, 1, 3))
-            self.assertTrue((root / 'output/comparison/comparison.svg').is_file())
-            self.assertTrue((root / 'output/comparison/group_statistics.svg').is_file())
-            self.assertTrue((root / 'output/comparison/trial_statistics_01_method.svg').is_file())
-            self.assertTrue((root / 'output/comparison/group_timeseries_01_method_pose.svg').is_file())
-            self.assertTrue((root / 'output/comparison/group_timeseries_01_method_motion.svg').is_file())
-            self.assertTrue((root / 'output/comparison/comparison_timeseries_pose.svg').is_file())
-            self.assertTrue((root / 'output/comparison/comparison_timeseries_motion.svg').is_file())
+            self.assertEqual(list((root / 'output').rglob('*.svg')), [])
             viewer = root / 'output/comparison/comparison_viewer.html'
             self.assertTrue(viewer.is_file())
             payload = viewer.read_text().split('<script id="plot-data" type="application/json">', 1)[1].split('</script>', 1)[0]
             viewer_data = json.loads(payload)
             self.assertEqual([group['name'] for group in viewer_data['groups']], ['method'])
             self.assertEqual(len(viewer_data['metrics']), 29)
-            self.assertTrue((root / 'output/comparison/comparison_timeseries_rpe.svg').is_file())
-            self.assertTrue((root / 'output/comparison/group_timeseries_01_method_rpe.svg').is_file())
             self.assertEqual(viewer_data['rpe']['common_pair_count'], 11)
             self.assertEqual(viewer_data['rpe']['component_frame'], 'gt_body_end')
             self.assertEqual(viewer_data['rpe']['rotation_representation'], 'rotation_vector_degrees')
             viewer_metrics = {row['name']: row for row in viewer_data['metrics']}
-            rpe_svg = (root / 'output/comparison/comparison_timeseries_rpe.svg').read_text()
+            series = viewer_data['groups'][0]['series']
             for name, unit in RPE_COMPONENT_UNITS.items():
                 self.assertEqual(viewer_metrics[name]['unit'], unit)
-                self.assertIn(name, rpe_svg)
+                self.assertIn(name, series['rpe']['metrics'])
                 row = next(row for row in viewer_data['statistics'] if row['metric'] == name)
                 self.assertEqual(row['frame'], 'gt_body_end')
             self.assertEqual(viewer_data['ape']['common_point_count'], 21)
@@ -517,14 +509,15 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual((position_stats['mae_mean'], position_stats['mae_std'],
                               position_stats['mae_min'], position_stats['mae_max']),
                              (2, 1, 1, 3))
-            pose_svg = (root / 'output/comparison/comparison_timeseries_pose.svg').read_text()
-            motion_svg = (root / 'output/comparison/comparison_timeseries_motion.svg').read_text()
             for axis in 'xyz':
-                self.assertIn(f'position_{axis}_error', pose_svg)
-                self.assertIn(f'velocity_{axis}_error', motion_svg)
-                self.assertIn(f'angular_velocity_{axis}_error', motion_svg)
-            self.assertTrue((root / 'output/trials/trial0/plots/statistics.svg').is_file())
-            self.assertEqual(len(list((root / 'output/trials/trial0/plots').glob('*.svg'))), 9)
+                self.assertIn(f'position_{axis}_error', series['pose']['metrics'])
+                self.assertIn(f'velocity_{axis}_error', series['motion']['metrics'])
+                self.assertIn(f'angular_velocity_{axis}_error', series['motion']['metrics'])
+            np.testing.assert_allclose(series['pose']['metrics']['position_error_norm']['mean'], 2)
+            np.testing.assert_allclose(series['pose']['metrics']['position_error_norm']['std'], 1)
+            self.assertEqual([trial['label'] for trial in viewer_data['trajectories']['trials']],
+                             ['trial0', 'trial1'])
+            self.assertFalse((root / 'output/trials/trial0/plots').exists())
             saved = yaml.safe_load((root / 'output/batch_config.yaml').read_text())
             self.assertEqual(saved['gt_csv'], str(root / 'gt.csv'))
             self.assertEqual(saved['min_common_interval_fraction'], 0.98)
@@ -576,9 +569,10 @@ class EvaluationTests(unittest.TestCase):
                     evaluate_batch(path)
                 self.assertFalse((root / 'output').exists())
             path.write_text(yaml.safe_dump(manifest))
-            evaluate_batch(path)
+            evaluate_batch(path, plot=True)
             self.assertTrue((root / 'output/trials/trial/statistics.csv').is_file())
             self.assertFalse((root / 'output/comparison').exists())
+            self.assertEqual(list((root / 'output').rglob('*.svg')), [])
 
     def test_group_timeseries_uses_only_common_interval(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -94,19 +94,18 @@ def aggregate_group_errors(directories, filename, origin, max_points=2000):
     return grid, aggregate
 
 
-def plot_group_timeseries(output):
-    """Plot per-group mean error and one standard deviation from saved trials."""
+def load_group_timeseries(output):
+    """Aggregate saved trial errors for HTML and static comparison plots."""
+    output = Path(output)
     metadata = json.loads((output / 'comparison_metadata.json').read_text())
     sources = metadata['inputs']
     series = {'pose': [], 'motion': []}
     if metadata.get('rpe_coverage'):
         series['rpe'] = []
         common_indices = pd.read_csv(output / 'rpe_common_pairs.csv').grid_index.to_numpy()
-    for index, group in enumerate(dict.fromkeys(source['group'] for source in sources), 1):
+    for group in dict.fromkeys(source['group'] for source in sources):
         directories = [Path(source['directory']) for source in sources if source['group'] == group]
         origin = json.loads((directories[0] / 'metadata.json').read_text())['gt_start_s']
-        units = pd.read_csv(directories[0] / 'statistics.csv').set_index('metric')['unit']
-        slug = re.sub(r'[^a-zA-Z0-9_-]+', '_', str(group)).strip('_') or 'group'
         for kind in series:
             if kind == 'rpe':
                 grid, aggregate = aggregate_rpe_errors(
@@ -117,6 +116,19 @@ def plot_group_timeseries(output):
             else:
                 grid, aggregate = aggregate_group_errors(directories, f'{kind}_errors.csv', origin)
             series[kind].append((group, grid, aggregate))
+    return series
+
+
+def plot_group_timeseries(output):
+    """Plot per-group mean error and one standard deviation from saved trials."""
+    series = load_group_timeseries(output)
+    metadata = json.loads((output / 'comparison_metadata.json').read_text())
+    sources = metadata['inputs']
+    for kind, entries in series.items():
+        for index, (group, grid, aggregate) in enumerate(entries, 1):
+            directories = [Path(source['directory']) for source in sources if source['group'] == group]
+            units = pd.read_csv(directories[0] / 'statistics.csv').set_index('metric')['unit']
+            slug = re.sub(r'[^a-zA-Z0-9_-]+', '_', str(group)).strip('_') or 'group'
             fig, axes = plt.subplots(len(aggregate), 1, figsize=(12, 2.5 * len(aggregate)),
                                      sharex=True)
             for axis, (metric, (mean, std)) in zip(axes, aggregate.items()):

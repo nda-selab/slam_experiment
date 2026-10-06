@@ -102,18 +102,17 @@ def evaluate_batch(path, plot=False):
         try:
             trial_settings = {**settings, 'estimate_time_unit': trial.get(
                 'estimate_time_unit', settings['estimate_time_unit'])}
-            pose, motion, statistics, metadata = evaluate(trial['csv'], directory, trial_settings)
-            if plot:
-                from .plotter import plot_errors
-                plot_errors(pose, motion, statistics, directory / 'plots', metadata['gt_start_s'])
+            evaluate(trial['csv'], directory, trial_settings)
         except (ValueError, OSError, KeyError) as error:
             raise ValueError(f"Trial {trial['label']}: {error}") from error
         directories.append(directory)
     if len(directories) > 1:
-        table, _ = compare(directories, output / 'comparison',
-                           [trial['label'] for trial in trials],
-                           [trial['group'] for trial in trials], min_fraction)
+        compare(directories, output / 'comparison',
+                [trial['label'] for trial in trials],
+                [trial['group'] for trial in trials], min_fraction)
         if plot:
-            from .plotter import plot_comparison
-            plot_comparison(table, output / 'comparison')
+            from .plotter import load_group_timeseries
+            from .viewer import write_comparison_viewer
+            write_comparison_viewer(load_group_timeseries(output / 'comparison'),
+                                    output / 'comparison')
     return output
