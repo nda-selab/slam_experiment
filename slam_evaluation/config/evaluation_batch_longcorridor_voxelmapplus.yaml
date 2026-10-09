@@ -11,16 +11,195 @@ trials:
   # No augmentation
   - label: voxelmapplus_001
     group: voxelmapplus
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus/20261006_194815/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus/20261008_113756/attempt_001/data/odom_001.csv
   - label: voxelmapplus_002
     group: voxelmapplus
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus/20261006_194815/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus/20261008_113756/attempt_002/data/odom_001.csv
   - label: voxelmapplus_003
     group: voxelmapplus
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus/20261006_194815/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus/20261008_113756/attempt_003/data/odom_001.csv
   - label: voxelmapplus_004
     group: voxelmapplus
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus/20261006_194815/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus/20261008_113756/attempt_004/data/odom_001.csv
   - label: voxelmapplus_005
     group: voxelmapplus
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus/20261006_194815/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus/20261008_113756/attempt_005/data/odom_001.csv
+
+  # NN-Mid augmentation +001
+  - label: voxelmapplus_nn_001_001
+    group: voxelmapplus_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_nn/20261008_155616/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_nn_001_002
+    group: voxelmapplus_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_nn/20261008_155616/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_nn_001_003
+    group: voxelmapplus_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_nn/20261008_155616/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_nn_001_004
+    group: voxelmapplus_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_nn/20261008_155616/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_nn_001_005
+    group: voxelmapplus_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_nn/20261008_155616/attempt_005/data/odom_001.csv
+  
+  # Spot augmentation +001
+  - label: voxelmapplus_spot_001_001
+    group: voxelmapplus_spot_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_1/20261008_082044/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_spot_001_002
+    group: voxelmapplus_spot_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_1/20261008_082044/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_spot_001_003
+    group: voxelmapplus_spot_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_1/20261008_082044/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_spot_001_004
+    group: voxelmapplus_spot_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_1/20261008_082044/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_spot_001_005
+    group: voxelmapplus_spot_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_1/20261008_082044/attempt_005/data/odom_001.csv
+  # Spot augmentation +002
+  - label: voxelmapplus_spot_002_001
+    group: voxelmapplus_spot_002
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_2/20261008_083633/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_spot_002_002
+    group: voxelmapplus_spot_002
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_2/20261008_083633/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_spot_002_003
+    group: voxelmapplus_spot_002
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_2/20261008_083633/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_spot_002_004
+    group: voxelmapplus_spot_002
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_2/20261008_083633/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_spot_002_005
+    group: voxelmapplus_spot_002
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_2/20261008_083633/attempt_005/data/odom_001.csv
+  # Spot augmentation +003
+  - label: voxelmapplus_spot_003_001
+    group: voxelmapplus_spot_003
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_3/20261008_085136/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_spot_003_002
+    group: voxelmapplus_spot_003
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_3/20261008_085136/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_spot_003_003
+    group: voxelmapplus_spot_003
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_3/20261008_085136/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_spot_003_004
+    group: voxelmapplus_spot_003
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_3/20261008_085136/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_spot_003_005
+    group: voxelmapplus_spot_003
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_3/20261008_085136/attempt_005/data/odom_001.csv
+  # Spot augmentation +004
+  - label: voxelmapplus_spot_004_001
+    group: voxelmapplus_spot_004
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_4/20261008_090640/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_spot_004_002
+    group: voxelmapplus_spot_004
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_4/20261008_090640/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_spot_004_003
+    group: voxelmapplus_spot_004
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_4/20261008_090640/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_spot_004_004
+    group: voxelmapplus_spot_004
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_4/20261008_090640/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_spot_004_005
+    group: voxelmapplus_spot_004
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_4/20261008_090640/attempt_005/data/odom_001.csv
+  # Spot augmentation +005
+  - label: voxelmapplus_spot_005_001
+    group: voxelmapplus_spot_005
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_5/20261008_092144/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_spot_005_002
+    group: voxelmapplus_spot_005
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_5/20261008_092144/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_spot_005_003
+    group: voxelmapplus_spot_005
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_5/20261008_092144/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_spot_005_004
+    group: voxelmapplus_spot_005
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_5/20261008_092144/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_spot_005_005
+    group: voxelmapplus_spot_005
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_spot_num_aug_points_5/20261008_092144/attempt_005/data/odom_001.csv
+
+  # Geometric augmentation +001
+  - label: voxelmapplus_geo_001_001
+    group: voxelmapplus_geo_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_1/20261008_011722/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_001_002
+    group: voxelmapplus_geo_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_1/20261008_011722/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_001_003
+    group: voxelmapplus_geo_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_1/20261008_011722/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_001_004
+    group: voxelmapplus_geo_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_1/20261008_011722/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_001_005
+    group: voxelmapplus_geo_001
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_1/20261008_011722/attempt_005/data/odom_001.csv
+  # Geometric augmentation +002
+  - label: voxelmapplus_geo_002_001
+    group: voxelmapplus_geo_002
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_2/20261008_013319/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_002_002
+    group: voxelmapplus_geo_002
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_2/20261008_013319/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_002_003
+    group: voxelmapplus_geo_002
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_2/20261008_013319/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_002_004
+    group: voxelmapplus_geo_002
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_2/20261008_013319/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_002_005
+    group: voxelmapplus_geo_002
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_2/20261008_013319/attempt_005/data/odom_001.csv
+  # Geometric augmentation +003
+  - label: voxelmapplus_geo_003_001
+    group: voxelmapplus_geo_003
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_3/20261008_014830/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_003_002
+    group: voxelmapplus_geo_003
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_3/20261008_014830/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_003_003
+    group: voxelmapplus_geo_003
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_3/20261008_014830/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_003_004
+    group: voxelmapplus_geo_003
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_3/20261008_014830/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_003_005
+    group: voxelmapplus_geo_003
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_3/20261008_014830/attempt_005/data/odom_001.csv
+  # Geometric augmentation +004
+  - label: voxelmapplus_geo_004_001
+    group: voxelmapplus_geo_004
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_4/20261008_020340/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_004_002
+    group: voxelmapplus_geo_004
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_4/20261008_020340/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_004_003
+    group: voxelmapplus_geo_004
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_4/20261008_020340/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_004_004
+    group: voxelmapplus_geo_004
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_4/20261008_020340/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_004_005
+    group: voxelmapplus_geo_004
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_4/20261008_020340/attempt_005/data/odom_001.csv
+  # Geometric augmentation +005
+  - label: voxelmapplus_geo_005_001
+    group: voxelmapplus_geo_005
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_5/20261008_021850/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_005_002
+    group: voxelmapplus_geo_005
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_5/20261008_021850/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_005_003
+    group: voxelmapplus_geo_005
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_5/20261008_021850/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_005_004
+    group: voxelmapplus_geo_005
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_5/20261008_021850/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_005_005
+    group: voxelmapplus_geo_005
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_voxelmapplus_augslam_geometry_num_aug_points_5/20261008_021850/attempt_005/data/odom_001.csv
