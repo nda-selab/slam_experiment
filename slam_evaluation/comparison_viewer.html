@@ -19,6 +19,13 @@
     .actions { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
     button { border: 1px solid #98a2b3; background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
     button:hover { background: #eaf1fa; }
+    [hidden] { display: none !important; }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid #d0d5dd; margin: 18px 0; padding-bottom: 8px; }
+    [role="tab"][aria-selected="true"] { background: #175cd3; border-color: #175cd3; color: white; }
+    button:focus-visible { outline: 3px solid #84adff; outline-offset: 2px; }
+    #runtime-groups { max-height: 50vh; overflow: auto; }
+    #runtime-chart { display: block; width: 100%; height: auto; }
+    #runtime-status { margin: 10px 0; }
     #groups { max-height: 50vh; overflow: auto; border: 1px solid #eaecf0; border-radius: 6px; padding: 5px; }
     .group { display: flex; align-items: center; gap: 8px; padding: 5px; overflow-wrap: anywhere; }
     .group[hidden] { display: none; }
@@ -52,6 +59,11 @@
 <body>
 <main>
   <h1>SLAM group comparison</h1>
+  <div class="tabs" role="tablist" aria-label="比較の種類">
+    <button id="accuracy-tab" type="button" role="tab" aria-selected="true" aria-controls="accuracy-panel">精度・軌跡</button>
+    <button id="runtime-tab" type="button" role="tab" aria-selected="false" aria-controls="runtime-panel" tabindex="-1">実時間</button>
+  </div>
+  <div id="accuracy-panel" role="tabpanel" aria-labelledby="accuracy-tab">
   <p>指標とgroupを選択して平均誤差を比較する．帯は各groupの±1標準偏差を表す．</p>
   <div class="layout">
     <section class="panel" aria-label="表示設定">
@@ -106,6 +118,48 @@
       <svg id="trajectory-chart" viewBox="0 0 1000 560" tabindex="0" role="img" aria-label="GTと各試行の軌跡" aria-describedby="trajectory-status"></svg>
       <p id="trajectory-status" role="status" aria-live="polite"></p>
     </section>
+  </div>
+  </div>
+  <div id="runtime-panel" role="tabpanel" aria-labelledby="runtime-tab" hidden>
+    <p>入力待ちを含む試行全体の経過実時間を比較する．棒は手法別の平均，エラーバーは±母標準偏差を表す．単位は秒．</p>
+    <div class="layout">
+      <section class="panel" aria-label="実時間の表示設定">
+        <div class="field"><label for="runtime-metric">指標</label>
+          <select id="runtime-metric">
+            <option value="raw_cloud_to_last_odom_s">元点群起点（C−A）</option>
+            <option value="cloud_to_last_odom_s">拡張点群起点（C−B）</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="heading">group</span>
+          <input id="runtime-search" type="search" placeholder="groupを検索" aria-label="実時間のgroupを検索">
+          <div class="actions"><button id="runtime-all" type="button">全選択</button><button id="runtime-none" type="button">全解除</button></div>
+          <div id="runtime-groups"></div>
+        </div>
+        <div class="actions"><button id="runtime-download" type="button">実時間の図をSVG保存</button></div>
+        <p class="table-note">A：元点群の初回受信，B：拡張点群の初回受信（loggerのcloud_topic），C：オドメトリの最終受信．</p>
+        <p class="table-note">精度評価の時間範囲では切り詰めない．比較時はbag範囲・再生速度・実行環境を揃える．</p>
+      </section>
+      <section class="panel" aria-label="実時間の比較">
+        <svg id="runtime-chart" viewBox="0 0 1000 240" role="img" aria-label="手法別の平均実時間と母標準偏差"></svg>
+        <p id="runtime-status" role="status" aria-live="polite"></p>
+        <h2 id="runtime-stats-title">手法別の集計 [s]</h2>
+        <div class="table-wrap">
+          <table aria-labelledby="runtime-stats-title">
+            <thead><tr><th>group</th><th>有効試行数 / 全試行数</th><th>平均 [s]</th><th>母標準偏差 [s]</th><th>最小 [s]</th><th>最大 [s]</th></tr></thead>
+            <tbody id="runtime-stats-body"></tbody>
+          </table>
+        </div>
+        <p class="table-note">有効な記録を等重みで集計する．未計測は集計から除外し，0秒として描画しない．有効記録1件の母標準偏差は0．</p>
+        <h2 id="runtime-trials-title">試行別の実時間 [s]</h2>
+        <div class="table-wrap">
+          <table aria-labelledby="runtime-trials-title">
+            <thead><tr><th>group</th><th>試行</th><th>元点群起点（C−A）[s]</th><th>拡張点群起点（C−B）[s]</th></tr></thead>
+            <tbody id="runtime-trials-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </div>
 </main>
 <script id="plot-data" type="application/json">/* DATA_PLACEHOLDER */</script>
@@ -362,5 +416,6 @@
 })();
 </script>
 <script>/* TRAJECTORY_SCRIPT */</script>
+<script>/* RUNTIME_SCRIPT */</script>
 </body>
 </html>

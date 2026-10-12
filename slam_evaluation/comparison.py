@@ -7,6 +7,7 @@ import numpy as np
 import yaml
 
 from .ape import evaluate_ape_samples
+from .runtime import read_runtime, summarize_runtime_groups
 from .statistics import summarize, summarize_rpe
 
 MIN_COMMON_INTERVAL_FRACTION = 0.98
@@ -59,6 +60,7 @@ def compare(directories, output, labels=None, groups=None,
         raise ValueError('Provide one unique label and one group per input')
     tables, reference, metric_reference, sources, intervals = [], None, None, [], []
     rpe_frames, ape_frames = [], []
+    runtime_rows = []
     for directory, label, group in zip(directories, labels, groups):
         directory = Path(directory)
         config = yaml.safe_load((directory / 'evaluation_config.yaml').read_text())
@@ -72,6 +74,8 @@ def compare(directories, output, labels=None, groups=None,
             raise ValueError(f'Incompatible settings or GT: {directory}')
         reference = signature
         table = pd.read_csv(directory / 'statistics.csv')
+        runtime_rows.append(dict(label=label, group=group,
+                                 **read_runtime(directory / 'runtime_statistics.csv')))
         if 'rpe' in metadata:
             rpe_frames.append(pd.read_csv(directory / 'rpe_errors.csv').set_index('grid_index'))
             rpe_definition = metadata['rpe']
@@ -153,6 +157,9 @@ def compare(directories, output, labels=None, groups=None,
     output.mkdir(parents=True, exist_ok=False)
     trials.to_csv(output / 'trial_statistics.csv', index=False)
     summary.to_csv(output / 'group_statistics.csv', index=False)
+    runtime_trials = pd.DataFrame(runtime_rows)
+    runtime_trials.to_csv(output / 'trial_runtime_statistics.csv', index=False)
+    summarize_runtime_groups(runtime_trials).to_csv(output / 'group_runtime_statistics.csv', index=False)
     if rpe_coverage is not None:
         pd.DataFrame({'grid_index': common}).to_csv(output / 'rpe_common_pairs.csv', index=False)
     if ape_coverage is not None:
@@ -166,5 +173,6 @@ def compare(directories, output, labels=None, groups=None,
                              minimum_common_fraction=min_common_interval_fraction)
     (output / 'comparison_metadata.json').write_text(json.dumps(dict(
         inputs=sources, compatibility=reference, interval_coverage=interval_coverage,
-        rpe_coverage=rpe_coverage, ape_coverage=ape_coverage), indent=2) + '\n')
+        rpe_coverage=rpe_coverage, ape_coverage=ape_coverage,
+        runtime_scope='whole_trial'), indent=2) + '\n')
     return trials, summary

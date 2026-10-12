@@ -8,6 +8,7 @@ import numpy as np
 
 TEMPLATE = Path(__file__).with_name('comparison_viewer.html')
 TRAJECTORY_SCRIPT = Path(__file__).with_name('trajectory_viewer.js')
+RUNTIME_SCRIPT = Path(__file__).with_name('runtime_viewer.js')
 MAX_VIEWER_POINTS = 600
 MAX_TRAJECTORY_POINTS = 2000
 
@@ -59,6 +60,26 @@ def viewer_values(values, indices):
     return result
 
 
+def viewer_runtime(output):
+    """Embed saved runtime tables, preserving labels and JSON null for missing values."""
+    result = {}
+    for key, filename, numeric in (
+            ('trials', 'trial_runtime_statistics.csv',
+             ('raw_cloud_to_last_odom_s', 'cloud_to_last_odom_s')),
+            ('statistics', 'group_runtime_statistics.csv',
+             ('trial_count', 'valid_trial_count', 'mean', 'std', 'min', 'max'))):
+        path = output / filename
+        if not path.exists():
+            result[key] = []
+            continue
+        table = pd.read_csv(path, keep_default_na=False, dtype=str)
+        for column in numeric:
+            table[column] = pd.to_numeric(table[column], errors='coerce')
+        table = table.replace([np.inf, -np.inf], np.nan).astype(object)
+        result[key] = table.where(pd.notna(table), None).to_dict('records')
+    return result
+
+
 def write_comparison_viewer(series, output):
     """Embed bounded plot data in a local HTML file for selective viewing."""
     output = Path(output)
@@ -86,9 +107,11 @@ def write_comparison_viewer(series, output):
     metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
     payload = json.dumps({'groups': list(groups.values()), 'metrics': metrics,
                           'statistics': statistics.to_dict('records'),
+                          'runtime': viewer_runtime(output),
                           'trajectories': viewer_trajectories(output, metadata),
                           'rpe': metadata.get('rpe_coverage'), 'ape': metadata.get('ape_coverage')},
                          ensure_ascii=False, allow_nan=False).replace('<', '\\u003c')
     html = TEMPLATE.read_text(encoding='utf-8').replace('/* DATA_PLACEHOLDER */', payload)
     html = html.replace('/* TRAJECTORY_SCRIPT */', TRAJECTORY_SCRIPT.read_text(encoding='utf-8'))
+    html = html.replace('/* RUNTIME_SCRIPT */', RUNTIME_SCRIPT.read_text(encoding='utf-8'))
     (output / 'comparison_viewer.html').write_text(html, encoding='utf-8')

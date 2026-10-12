@@ -168,6 +168,7 @@ attempt_001/evaluation/odom_001/
 ├── motion_errors.csv
 ├── rpe_errors.csv
 ├── statistics.csv
+├── runtime_statistics.csv
 └── plots/                   # --plot指定時．statistics.svgを含む
 ```
 
@@ -178,6 +179,27 @@ attempt_001/evaluation/odom_001/
 `rpe_errors.csv`は有効ペアの`grid_index`，開始時刻`timestamp`，終了時刻`timestamp_end`，時間幅`delta_sec`，合成値・成分別・時間正規化値の16指標を保存する．時刻は秒である．`metadata.json`の`rpe`にはグリッド原点，評価時間幅，刻み，欠測の閾値，候補・有効・欠測除外ペア数，有効ペアの先頭開始・末尾終了時刻，補間方法，`component_frame: gt_body_end`，`rotation_representation: rotation_vector_degrees`を記録する．各成分の座標系は統計CSVの`frame`にも保存する．有効区間の詳細はCSVのペア一覧から確認できる．`--plot`では`plots/rpe_errors.svg`も生成し，横軸は各ペアの開始時刻とする．
 
 RPEの6成分追加後の`schema_version`は`4`である．旧形式の評価結果との混在比較は拒否するため，同じ設定で再評価する．旧形式だけの比較と描画には引き続き対応するが，保存されていない成分は追加できない．
+
+### Runtime Evaluation
+
+GTを使う単体・一括評価では，入力`odom_<番号>.csv`と同じディレクトリの`summary_runtime_<番号>.csv`を自動で読み込み，`runtime_statistics.csv`に次の2列を1行で保存する．追加オプションは不要である．別名の軌跡CSVや番号の異なる実時間CSVとは自動で対応付けない．
+
+| Column | Unit | Description |
+|---|---|---|
+| `raw_cloud_to_last_odom_s` | s | 元点群の初回受信からオドメトリの最終受信までの経過実時間（C−A） |
+| `cloud_to_last_odom_s` | s | loggerの`cloud_topic`（拡張条件では`/augmented_cloud`）の初回受信からオドメトリの最終受信までの経過実時間（C−B） |
+
+値はloggerが受信時の`time.time()`から算出した記録を使用する．bag再生中の入力待ちも含む試行全体の時間であり，評価CLIの実行時間やCPU計算時間ではない．`time_min`・`time_max`や比較時の共通評価区間では切り詰めない．実時間を比較する試行では，bag範囲・再生速度・実行環境などの条件を揃える．両指標の差は初回元点群から初回拡張点群までの遅延であり，拡張処理単独の累積時間ではない．
+
+実時間CSV・列・値がない場合は空欄とし，精度評価は継続する．loggerが未計測時に記録する`cloud_to_last_odom_s`の`0.0`も欠損扱いとする．負数・非有限値・数値に変換できない値は警告して欠損扱いとし，読み込み不能またはデータ行が1行でないCSVは警告して両指標を欠損扱いとする．`metadata.json`の`runtime`には参照先，利用可能な指標，`scope: whole_trial`を保存する．
+
+2試行以上の一括評価と`cli_compare.py`では，`trial_runtime_statistics.csv`に`label`・`group`と2指標を保存し，`group_runtime_statistics.csv`に手法・指標ごとの`unit`，全試行数`trial_count`，有効記録数`valid_trial_count`，平均`mean`，母標準偏差`std`，最小`min`，最大`max`を保存する．有効な試行のみを等重みで集計する．有効記録が0件なら統計値は空欄，1件なら標準偏差は0とする．
+
+`--plot`で生成する`comparison_viewer.html`は「精度・軌跡」と「実時間」のタブで切り替える．「実時間」タブでは元点群起点（C−A）・拡張点群起点（C−B）と表示するgroupを選択する．棒グラフは手法別の平均と±母標準偏差を示し，集計表には有効試行数／全試行数，平均・母標準偏差・最小・最大，試行別一覧には両指標を表示する．欠損値は「未計測」と表示し，0秒の棒に置き換えない．数値表示は小数第3位までとし，CSVの精度は維持する．「実時間の図をSVG保存」で選択中のグラフを保存できる．group検索・全選択・全解除は実時間タブ内で独立して動作し，タブ切り替え後も設定を保持する．タブにフォーカスした状態では左右矢印・Home・Endキーでも切り替えられる．
+
+実時間データもHTMLに埋め込むため，生成後は元CSVやネットワーク接続なしで閲覧できる．比較ディレクトリに実時間CSVがない場合は案内を表示する．既存HTMLへ反映するには`python3 slam_evaluation/cli_compare.py --output-dir <比較ディレクトリ> --plots-only`で再生成する．実時間CSV自体がまだない比較結果は，比較を再実行してからHTMLを生成する．
+
+比較時は保存済みの`runtime_statistics.csv`を使用するため，元のlogger出力は不要である．このファイルを持たない既存の評価結果は実時間のみ欠損として比較できる．実時間も含めるにはlogger出力を配置して単体・一括評価を再実行する．精度指標のスキーマは変更しない．
 
 ### Batch Evaluation
 
@@ -244,6 +266,7 @@ python3 slam_evaluation/cli_compare.py \
 - `--min-common-interval-fraction`：比較に必要な実評価区間・有効APE時刻・有効RPEペアの共通割合．既定は`0.98`．
 - `trial_statistics.csv`：試行ごとの全統計量．
 - `group_statistics.csv`：手法ごとの試行数，RMSEとMAEそれぞれの平均・母標準偏差・最小・最大．各試行を等重みで集計する．
+- `trial_runtime_statistics.csv` / `group_runtime_statistics.csv`：試行ごとの経過実時間と，手法ごとの有効記録数・平均・母標準偏差・最小・最大．詳細はRuntime Evaluationを参照する．
 - `comparison_metadata.json`：入力一覧と比較条件．`--plot`指定時は試行別RMSEの`comparison.svg`，全手法の`group_statistics.svg`，手法ごとの`trial_statistics_*.svg`も出力する．SVG内の数値は小数第3位に丸め，CSVには元の精度を残す．
 
 `--plot`指定時は各groupの`group_timeseries_*_pose.svg`と`group_timeseries_*_motion.svg`も出力する．線はgroup内の平均誤差，帯は±1標準偏差である．さらに`comparison_timeseries_pose.svg`と`comparison_timeseries_motion.svg`に全groupの平均線を重ねる．各成分の値は符号付きで，設定した誤差座標系に従う．時刻はGT開始からの経過秒にそろえる．APE図は共通の有効時刻で位置合わせを再計算した保存済みデータを使い，欠測区間を線や帯で接続しない．速度・角速度図は従来どおり各試行の共通区間内で誤差を線形補間し，外挿は行わない．
@@ -280,5 +303,5 @@ GTの内容，評価設定，指標定義が異なる結果や，実評価区間
 
 ```bash
 MPLCONFIGDIR=/tmp/slam-evaluation-mpl python3 -m unittest discover -s tests -v
-node --test tests/test_trajectory_geometry.js
+node --test tests/test_trajectory_geometry.js tests/test_runtime_viewer.js
 ```
