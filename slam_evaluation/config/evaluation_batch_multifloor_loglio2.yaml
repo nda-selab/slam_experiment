@@ -1,0 +1,205 @@
+# All paths below are relative to this YAML file.
+evaluation_config: evaluation.yaml
+gt_csv: /home/yozefu03/data/SubTMRS_multifloor/ground_truth_path.csv
+estimate_time_unit: s
+gt_time_unit: ns
+# Seconds from the first GT timestamp; applies to metrics and plots.
+time_min: null
+time_max: null
+output_dir: ../../results/multifloor_loglio2
+trials:
+  # No augmentation 
+  - label: loglio2_001
+    group: loglio2
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2/20261011_204159/attempt_001/data/odom_001.csv
+  - label: loglio2_002
+    group: loglio2
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2/20261011_204159/attempt_002/data/odom_001.csv
+  - label: loglio2_003
+    group: loglio2
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2/20261011_204159/attempt_003/data/odom_001.csv
+  #- label: loglio2_004
+    group: loglio2
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2/20261011_204159/attempt_004/data/odom_001.csv
+  - label: loglio2_005
+    group: loglio2
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2/20261011_204159/attempt_005/data/odom_001.csv
+
+  # NN-Mid augmentation +001
+  - label: loglio2_nn_001_001
+    group: loglio2_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_nn/20261011_224346/attempt_001/data/odom_001.csv
+  - label: loglio2_nn_001_002
+    group: loglio2_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_nn/20261011_224346/attempt_002/data/odom_001.csv
+  - label: loglio2_nn_001_003
+    group: loglio2_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_nn/20261011_224346/attempt_003/data/odom_001.csv
+  - label: loglio2_nn_001_004
+    group: loglio2_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_nn/20261011_224346/attempt_004/data/odom_001.csv
+  - label: loglio2_nn_001_005
+    group: loglio2_nn_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_nn/20261011_224346/attempt_005/data/odom_001.csv
+
+  # Spot augmentation +001
+  - label: loglio2_spot_001_001
+    group: loglio2_spot_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_1/20261011_183300/attempt_001/data/odom_001.csv
+  - label: loglio2_spot_001_002
+    group: loglio2_spot_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_1/20261011_183300/attempt_002/data/odom_001.csv
+  - label: loglio2_spot_001_003
+    group: loglio2_spot_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_1/20261011_183300/attempt_003/data/odom_001.csv
+  - label: loglio2_spot_001_004
+    group: loglio2_spot_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_1/20261011_183300/attempt_004/data/odom_001.csv
+  - label: loglio2_spot_001_005
+    group: loglio2_spot_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_1/20261011_183300/attempt_005/data/odom_001.csv
+  # Spot augmentation +002
+  - label: loglio2_spot_002_001
+    group: loglio2_spot_002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_2/20261011_184817/attempt_001/data/odom_001.csv
+  - label: loglio2_spot_002_002
+    group: loglio2_spot_002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_2/20261011_184817/attempt_002/data/odom_001.csv
+  - label: loglio2_spot_002_003
+    group: loglio2_spot_002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_2/20261011_184817/attempt_003/data/odom_001.csv
+  - label: loglio2_spot_002_004
+    group: loglio2_spot_002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_2/20261011_184817/attempt_004/data/odom_001.csv
+  - label: loglio2_spot_002_005
+    group: loglio2_spot_002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_2/20261011_184817/attempt_005/data/odom_001.csv
+  # Spot augmentation +003
+  - label: loglio2_spot_003_001
+    group: loglio2_spot_003
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_3/20261011_190338/attempt_001/data/odom_001.csv
+  - label: loglio2_spot_003_002
+    group: loglio2_spot_003
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_3/20261011_190338/attempt_002/data/odom_001.csv
+  - label: loglio2_spot_003_003
+    group: loglio2_spot_003
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_3/20261011_190338/attempt_003/data/odom_001.csv
+  - label: loglio2_spot_003_004
+    group: loglio2_spot_003
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_3/20261011_190338/attempt_004/data/odom_001.csv
+  - label: loglio2_spot_003_005
+    group: loglio2_spot_003
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_3/20261011_190338/attempt_005/data/odom_001.csv
+  # Spot augmentation +004
+  - label: loglio2_spot_004_001
+    group: loglio2_spot_004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_4/20261011_191856/attempt_001/data/odom_001.csv
+  - label: loglio2_spot_004_002
+    group: loglio2_spot_004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_4/20261011_191856/attempt_002/data/odom_001.csv
+  - label: loglio2_spot_004_003
+    group: loglio2_spot_004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_4/20261011_191856/attempt_003/data/odom_001.csv
+  - label: loglio2_spot_004_004
+    group: loglio2_spot_004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_4/20261011_191856/attempt_004/data/odom_001.csv
+  - label: loglio2_spot_004_005
+    group: loglio2_spot_004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_4/20261011_191856/attempt_005/data/odom_001.csv
+  # Spot augmentation +005
+  - label: loglio2_spot_005_001
+    group: loglio2_spot_005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_5/20261011_193417/attempt_001/data/odom_001.csv
+  - label: loglio2_spot_005_002
+    group: loglio2_spot_005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_5/20261011_193417/attempt_002/data/odom_001.csv
+  - label: loglio2_spot_005_003
+    group: loglio2_spot_005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_5/20261011_193417/attempt_003/data/odom_001.csv
+  - label: loglio2_spot_005_004
+    group: loglio2_spot_005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_5/20261011_193417/attempt_004/data/odom_001.csv
+  - label: loglio2_spot_005_005
+    group: loglio2_spot_005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_spot_num_aug_points_5/20261011_193417/attempt_005/data/odom_001.csv
+
+  # Geometric augmentation +001
+  - label: loglio2_geo_001_001
+    group: loglio2_geo_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_1/20261011_211944/attempt_001/data/odom_001.csv
+  - label: loglio2_geo_001_002
+    group: loglio2_geo_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_1/20261011_211944/attempt_002/data/odom_001.csv
+  - label: loglio2_geo_001_003
+    group: loglio2_geo_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_1/20261011_211944/attempt_003/data/odom_001.csv
+  - label: loglio2_geo_001_004
+    group: loglio2_geo_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_1/20261011_211944/attempt_004/data/odom_001.csv
+  - label: loglio2_geo_001_005
+    group: loglio2_geo_001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_1/20261011_211944/attempt_005/data/odom_001.csv
+  # Geometric augmentation +002
+  - label: loglio2_geo_002_001
+    group: loglio2_geo_002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_2/20261011_213500/attempt_001/data/odom_001.csv
+  - label: loglio2_geo_002_002
+    group: loglio2_geo_002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_2/20261011_213500/attempt_002/data/odom_001.csv
+  - label: loglio2_geo_002_003
+    group: loglio2_geo_002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_2/20261011_213500/attempt_003/data/odom_001.csv
+  - label: loglio2_geo_002_004
+    group: loglio2_geo_002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_2/20261011_213500/attempt_004/data/odom_001.csv
+  - label: loglio2_geo_002_005
+    group: loglio2_geo_002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_2/20261011_213500/attempt_005/data/odom_001.csv
+  # Geometric augmentation +003
+  - label: loglio2_geo_003_001
+    group: loglio2_geo_003
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_3/20261011_215016/attempt_001/data/odom_001.csv
+  - label: loglio2_geo_003_002
+    group: loglio2_geo_003
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_3/20261011_215016/attempt_002/data/odom_001.csv
+  - label: loglio2_geo_003_003
+    group: loglio2_geo_003
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_3/20261011_215016/attempt_003/data/odom_001.csv
+  - label: loglio2_geo_003_004
+    group: loglio2_geo_003
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_3/20261011_215016/attempt_004/data/odom_001.csv
+  - label: loglio2_geo_003_005
+    group: loglio2_geo_003
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_3/20261011_215016/attempt_005/data/odom_001.csv
+  # Geometric augmentation +004
+  - label: loglio2_geo_004_001
+    group: loglio2_geo_004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_4/20261011_220533/attempt_001/data/odom_001.csv
+  - label: loglio2_geo_004_002
+    group: loglio2_geo_004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_4/20261011_220533/attempt_002/data/odom_001.csv
+  - label: loglio2_geo_004_003
+    group: loglio2_geo_004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_4/20261011_220533/attempt_003/data/odom_001.csv
+  - label: loglio2_geo_004_004
+    group: loglio2_geo_004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_4/20261011_220533/attempt_004/data/odom_001.csv
+  - label: loglio2_geo_004_005
+    group: loglio2_geo_004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_4/20261011_220533/attempt_005/data/odom_001.csv
+  # Geometric augmentation +005
+  - label: loglio2_geo_005_001
+    group: loglio2_geo_005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_5/20261011_222050/attempt_001/data/odom_001.csv
+  - label: loglio2_geo_005_002
+    group: loglio2_geo_005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_5/20261011_222050/attempt_002/data/odom_001.csv
+  - label: loglio2_geo_005_003
+    group: loglio2_geo_005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_5/20261011_222050/attempt_003/data/odom_001.csv
+  - label: loglio2_geo_005_004
+    group: loglio2_geo_005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_5/20261011_222050/attempt_004/data/odom_001.csv
+  - label: loglio2_geo_005_005
+    group: loglio2_geo_005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2_augslam_geometry_num_aug_points_5/20261011_222050/attempt_005/data/odom_001.csv
