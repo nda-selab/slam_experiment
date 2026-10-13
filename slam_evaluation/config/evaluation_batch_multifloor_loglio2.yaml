@@ -18,7 +18,7 @@ trials:
   - label: loglio2_003
     group: loglio2
     csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2/20261011_204159/attempt_003/data/odom_001.csv
-  #- label: loglio2_004
+  - label: loglio2_004
     group: loglio2
     csv: /home/yozefu03/Evaluation/experiment_results/multifloor_loglio2/20261011_204159/attempt_004/data/odom_001.csv
   - label: loglio2_005
