@@ -1,0 +1,156 @@
+# All paths below are relative to this YAML file.
+evaluation_config: evaluation.yaml
+gt_csv: /home/yozefu03/data/SubTMRS_multifloor/ground_truth_path.csv
+estimate_time_unit: s
+gt_time_unit: ns
+# Seconds from the first GT timestamp; applies to metrics and plots.
+time_min: null
+time_max: null
+output_dir: ../../results/multifloor_voxelmapplus_additional
+trials:
+  # No augmentation
+  - label: voxelmapplus_001
+    group: voxelmapplus
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus/20261007_214155/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_002
+    group: voxelmapplus
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus/20261007_214155/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_003
+    group: voxelmapplus
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus/20261007_214155/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_004
+    group: voxelmapplus
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus/20261007_214155/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_005
+    group: voxelmapplus
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus/20261007_214155/attempt_005/data/odom_001.csv
+
+  # Geometric augmentation +001 dir_sigma_rel 0.00025
+  - label: voxelmapplus_geo_001_0.00025_001
+    group: voxelmapplus_geo_001_0.00025
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.00025/20261010_191731/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.00025_002
+    group: voxelmapplus_geo_001_0.00025
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.00025/20261010_191731/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.00025_003
+    group: voxelmapplus_geo_001_0.00025
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.00025/20261010_191731/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.00025_004
+    group: voxelmapplus_geo_001_0.00025
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.00025/20261010_191731/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.00025_005 
+    group: voxelmapplus_geo_001_0.00025
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.00025/20261010_191731/attempt_005/data/odom_001.csv
+  # Geometric augmentation +001 dir_sigma_rel 0.0005
+  - label: voxelmapplus_geo_001_0.0005_001
+    group: voxelmapplus_geo_001_0.0005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.0005/20261010_193300/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.0005_002
+    group: voxelmapplus_geo_001_0.0005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.0005/20261010_193300/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.0005_003
+    group: voxelmapplus_geo_001_0.0005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.0005/20261010_193300/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.0005_004
+    group: voxelmapplus_geo_001_0.0005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.0005/20261010_193300/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.0005_005 
+    group: voxelmapplus_geo_001_0.0005
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.0005/20261010_193300/attempt_005/data/odom_001.csv
+  # Geometric augmentation +001 dir_sigma_rel 0.001 (Default)
+  - label: voxelmapplus_geo_001_0.001_001
+    group: voxelmapplus_geo_001_0.001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1/20261007_235146/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.001_002
+    group: voxelmapplus_geo_001_0.001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1/20261007_235146/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.001_003
+    group: voxelmapplus_geo_001_0.001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1/20261007_235146/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.001_004
+    group: voxelmapplus_geo_001_0.001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1/20261007_235146/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.001_005
+    group: voxelmapplus_geo_001_0.001
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1/20261007_235146/attempt_005/data/odom_001.csv
+  # Geometric augmentation +001 dir_sigma_rel 0.002
+  - label: voxelmapplus_geo_001_0.002_001
+    group: voxelmapplus_geo_001_0.002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.002/20261010_200303/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.002_002
+    group: voxelmapplus_geo_001_0.002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.002/20261010_200303/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.002_003
+    group: voxelmapplus_geo_001_0.002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.002/20261010_200303/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.002_004
+    group: voxelmapplus_geo_001_0.002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.002/20261010_200303/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.002_005 
+    group: voxelmapplus_geo_001_0.002
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.002/20261010_200303/attempt_005/data/odom_001.csv
+  # Geometric augmentation +001 dir_sigma_rel 0.004
+  - label: voxelmapplus_geo_001_0.004_001
+    group: voxelmapplus_geo_001_0.004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.004/20261010_201805/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.004_002
+    group: voxelmapplus_geo_001_0.004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.004/20261010_201805/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.004_003
+    group: voxelmapplus_geo_001_0.004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.004/20261010_201805/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.004_004
+    group: voxelmapplus_geo_001_0.004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.004/20261010_201805/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.004_005 
+    group: voxelmapplus_geo_001_0.004
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.004/20261010_201805/attempt_005/data/odom_001.csv
+  # Geometric augmentation +001 dir_sigma_rel 0.008
+  - label: voxelmapplus_geo_001_0.008_001
+    group: voxelmapplus_geo_001_0.008
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.008/20261013_165748/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.008_002
+    group: voxelmapplus_geo_001_0.008
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.008/20261013_165748/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.008_003
+    group: voxelmapplus_geo_001_0.008
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.008/20261013_165748/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.008_004
+    group: voxelmapplus_geo_001_0.008
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.008/20261013_165748/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.008_005 
+    group: voxelmapplus_geo_001_0.008
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.008/20261013_165748/attempt_005/data/odom_001.csv
+  # Geometric augmentation +001 dir_sigma_rel 0.016
+  - label: voxelmapplus_geo_001_0.016_001
+    group: voxelmapplus_geo_001_0.016
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.016/20261013_171250/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.016_002
+    group: voxelmapplus_geo_001_0.016
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.016/20261013_171250/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.016_003
+    group: voxelmapplus_geo_001_0.016
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.016/20261013_171250/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.016_004
+    group: voxelmapplus_geo_001_0.016
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.016/20261013_171250/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.016_005 
+    group: voxelmapplus_geo_001_0.016
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.016/20261013_171250/attempt_005/data/odom_001.csv
+  # Geometric augmentation +001 dir_sigma_rel 0.032
+  - label: voxelmapplus_geo_001_0.032_001
+    group: voxelmapplus_geo_001_0.032
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.032/20261013_172750/attempt_001/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.032_002
+    group: voxelmapplus_geo_001_0.032
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.032/20261013_172750/attempt_002/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.032_003
+    group: voxelmapplus_geo_001_0.032
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.032/20261013_172750/attempt_003/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.032_004
+    group: voxelmapplus_geo_001_0.032
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.032/20261013_172750/attempt_004/data/odom_001.csv
+  - label: voxelmapplus_geo_001_0.032_005 
+    group: voxelmapplus_geo_001_0.032
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_voxelmapplus_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.032/20261013_172750/attempt_005/data/odom_001.csv
+  

@@ -105,4 +105,52 @@ trials:
   - label: fastlio2_geo_001_0.004_005 
     group: fastlio2_geo_001_0.004
     csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.004/20260929_191732/attempt_005/data/odom_001.csv
+  # Geometric augmentation +001 dir_sigma_rel 0.008
+  - label: fastlio2_geo_001_0.008_001
+    group: fastlio2_geo_001_0.008
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.008/20261012_200447/attempt_001/data/odom_001.csv
+  - label: fastlio2_geo_001_0.008_002
+    group: fastlio2_geo_001_0.008
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.008/20261012_200447/attempt_002/data/odom_001.csv
+  - label: fastlio2_geo_001_0.008_003
+    group: fastlio2_geo_001_0.008
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.008/20261012_200447/attempt_003/data/odom_001.csv
+  - label: fastlio2_geo_001_0.008_004
+    group: fastlio2_geo_001_0.008
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.008/20261012_200447/attempt_004/data/odom_001.csv
+  - label: fastlio2_geo_001_0.008_005 
+    group: fastlio2_geo_001_0.008
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.008/20261012_200447/attempt_005/data/odom_001.csv
+  # Geometric augmentation +001 dir_sigma_rel 0.016
+  - label: fastlio2_geo_001_0.016_001
+    group: fastlio2_geo_001_0.016
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.016/20261012_202015/attempt_001/data/odom_001.csv
+  - label: fastlio2_geo_001_0.016_002
+    group: fastlio2_geo_001_0.016
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.016/20261012_202015/attempt_002/data/odom_001.csv
+  - label: fastlio2_geo_001_0.016_003
+    group: fastlio2_geo_001_0.016
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.016/20261012_202015/attempt_003/data/odom_001.csv
+  - label: fastlio2_geo_001_0.016_004
+    group: fastlio2_geo_001_0.016
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.016/20261012_202015/attempt_004/data/odom_001.csv
+  - label: fastlio2_geo_001_0.016_005 
+    group: fastlio2_geo_001_0.016
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.016/20261012_202015/attempt_005/data/odom_001.csv
+  # Geometric augmentation +001 dir_sigma_rel 0.032
+  - label: fastlio2_geo_001_0.032_001
+    group: fastlio2_geo_001_0.032
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.032/20261012_203517/attempt_001/data/odom_001.csv
+  - label: fastlio2_geo_001_0.032_002
+    group: fastlio2_geo_001_0.032
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.032/20261012_203517/attempt_002/data/odom_001.csv
+  - label: fastlio2_geo_001_0.032_003
+    group: fastlio2_geo_001_0.032
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.032/20261012_203517/attempt_003/data/odom_001.csv
+  - label: fastlio2_geo_001_0.032_004
+    group: fastlio2_geo_001_0.032
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.032/20261012_203517/attempt_004/data/odom_001.csv
+  - label: fastlio2_geo_001_0.032_005 
+    group: fastlio2_geo_001_0.032
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_fastlio2_augslam_geometry_num_aug_points_1_dir_sigma_rel_0.032/20261012_203517/attempt_005/data/odom_001.csv
   
