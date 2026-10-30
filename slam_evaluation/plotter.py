@@ -27,21 +27,29 @@ def time_grid_plot_frame(data, step, origin):
 
 def aggregate_rpe_errors(directories, common_indices, step):
     frames = [pd.read_csv(Path(directory) / 'rpe_errors.csv').set_index('grid_index')
-              .loc[common_indices].reset_index() for directory in directories]
-    return aggregate_grid_errors(frames, step, [name for name in RPE_UNITS if name in frames[0]])
+              .pipe(lambda frame: frame if common_indices is None else frame.loc[common_indices])
+              .reset_index() for directory in directories]
+    return aggregate_grid_errors(frames, step, [name for name in RPE_UNITS if name in frames[0]],
+                                 available_only=common_indices is None)
 
 
-def aggregate_ape_errors(files, step):
-    return aggregate_grid_errors([pd.read_csv(path) for path in files], step, APE_METRICS)
+def aggregate_ape_errors(files, step, available_only=False):
+    return aggregate_grid_errors([pd.read_csv(path) for path in files], step, APE_METRICS, available_only)
 
 
-def aggregate_grid_errors(frames, step, columns):
+def aggregate_grid_errors(frames, step, columns, available_only=False):
     frames = [time_grid_plot_frame(frame, step, 0) for frame in frames]
+    grid = frames[0].index
+    for frame in frames[1:]:
+        grid = grid.union(frame.index)
+    grid = grid.union(np.arange(grid.min(), grid.max() + 1)).sort_values()
     aggregate = {}
     for column in columns:
-        values = np.vstack([frame[column].to_numpy() for frame in frames])
-        aggregate[column] = values.mean(axis=0), values.std(axis=0)
-    return frames[0].timestamp.to_numpy(), aggregate
+        values = pd.concat([frame[column].reindex(grid) for frame in frames], axis=1)
+        # Use available trials at each time; retain breaks if every trial is missing.
+        aggregate[column] = (values.mean(axis=1, skipna=available_only).to_numpy(),
+                             values.std(axis=1, ddof=0, skipna=available_only).to_numpy())
+    return grid.to_numpy() * step, aggregate
 
 
 def plot_statistics_table(data, output, title):
@@ -73,14 +81,14 @@ def plot_statistics_table(data, output, title):
     plt.close(fig)
 
 
-def aggregate_group_errors(directories, filename, origin, max_points=2000):
-    """Interpolate trial errors onto a grid inside every trial's time coverage."""
+def aggregate_group_errors(directories, filename, origin, max_points=2000, available_only=False):
+    """Interpolate errors over shared coverage or all trials without extrapolation."""
     frames = [pd.read_csv(Path(directory) / filename) for directory in directories]
     columns = [column for column in frames[0]
                if column.endswith('_error') or column.endswith('_error_norm')]
     times = [frame['timestamp'].to_numpy(dtype=float) - origin for frame in frames]
-    start = max(time[0] for time in times)
-    end = min(time[-1] for time in times)
+    start = (min if available_only else max)(time[0] for time in times)
+    end = (max if available_only else min)(time[-1] for time in times)
     if end <= start:
         raise ValueError(f'No common time interval for {filename}')
     step = np.median([np.median(np.diff(time)) for time in times])
@@ -88,9 +96,11 @@ def aggregate_group_errors(directories, filename, origin, max_points=2000):
     grid = np.linspace(start, end, count)
     aggregate = {}
     for column in columns:
-        values = np.vstack([np.interp(grid, time, frame[column].to_numpy(dtype=float))
+        values = np.vstack([np.interp(grid, time, frame[column].to_numpy(dtype=float), left=np.nan, right=np.nan)
                             for time, frame in zip(times, frames)])
-        aggregate[column] = (values.mean(axis=0), values.std(axis=0))
+        values = pd.DataFrame(values)
+        aggregate[column] = (values.mean(axis=0, skipna=available_only).to_numpy(),
+                             values.std(axis=0, ddof=0, skipna=available_only).to_numpy())
     return grid, aggregate
 
 
@@ -102,7 +112,8 @@ def load_group_timeseries(output):
     series = {'pose': [], 'motion': []}
     if metadata.get('rpe_coverage'):
         series['rpe'] = []
-        common_indices = pd.read_csv(output / 'rpe_common_pairs.csv').grid_index.to_numpy()
+        common_indices = (None if metadata.get('comparison_mode') == 'per_trial' else
+                          pd.read_csv(output / 'rpe_common_pairs.csv').grid_index.to_numpy())
     for group in dict.fromkeys(source['group'] for source in sources):
         directories = [Path(source['directory']) for source in sources if source['group'] == group]
         origin = json.loads((directories[0] / 'metadata.json').read_text())['gt_start_s']
@@ -112,9 +123,12 @@ def load_group_timeseries(output):
                     directories, common_indices, metadata['rpe_coverage']['step_sec'])
             elif kind == 'pose' and metadata.get('ape_coverage'):
                 files = [output / source['ape_pose_csv'] for source in sources if source['group'] == group]
-                grid, aggregate = aggregate_ape_errors(files, metadata['ape_coverage']['step_sec'])
+                grid, aggregate = aggregate_ape_errors(files, metadata['ape_coverage']['step_sec'],
+                                                       metadata.get('comparison_mode') == 'per_trial')
             else:
-                grid, aggregate = aggregate_group_errors(directories, f'{kind}_errors.csv', origin)
+                grid, aggregate = aggregate_group_errors(
+                    directories, f'{kind}_errors.csv', origin,
+                    available_only=metadata.get('comparison_mode') == 'per_trial')
             series[kind].append((group, grid, aggregate))
     return series
 

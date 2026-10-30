@@ -363,6 +363,43 @@ class EvaluationTests(unittest.TestCase):
                 with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, key):
                     compute_rpe(dense, dense, {**config, key: value})
 
+    def test_per_trial_comparison_preserves_statistics_and_alignment(self):
+        from slam_evaluation.plotter import load_group_timeseries
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_csv(root / 'gt.csv', trajectory(np.linspace(0, 6, 61)), 1e9)
+            inputs = []
+            for index, (start, end) in enumerate(((0, 6), (0.5, 6), (4, 6))):
+                time = np.arange(start, end + 0.01, 0.1)
+                est = trajectory(time)
+                est.position[:, 0] += time ** 2 * 0.1
+                write_csv(root / f'est{index}.csv', est)
+                inputs.append(root / f'eval{index}')
+                evaluate(root / f'est{index}.csv', inputs[-1],
+                         {'gt_csv': str(root / 'gt.csv'), 'alignment': 'initial'})
+            for count in (2, 3):
+                output = root / f'comparison{count}'
+                trials, summary = compare(inputs[:count], output,
+                                          groups=['method'] * count, comparison_mode='per_trial')
+                for index in range(count):
+                    original = pd.read_csv(inputs[index] / 'statistics.csv')
+                    actual = trials[trials.label == str(inputs[index])].drop(columns=['label', 'group'])
+                    pd.testing.assert_frame_equal(actual.reset_index(drop=True), original)
+                    pd.testing.assert_frame_equal(pd.read_csv(output / f'ape_pose_errors/{index + 1:04d}.csv'),
+                                                  pd.read_csv(inputs[index] / 'pose_errors.csv'))
+                expected = trials.groupby('metric').rmse.mean()
+                np.testing.assert_allclose(summary.set_index('metric').rmse_mean.loc[expected.index], expected)
+                metadata = json.loads((output / 'comparison_metadata.json').read_text())
+                self.assertEqual(metadata['comparison_mode'], 'per_trial')
+                self.assertEqual(metadata['ape_coverage']['statistics_scope'], 'per_trial')
+                self.assertFalse((output / 'ape_common_times.csv').exists())
+                series = load_group_timeseries(output)
+                self.assertEqual(series['pose'][0][1][0], 0)
+                write_comparison_viewer(series, output)
+                self.assertTrue((output / 'comparison_viewer.html').is_file())
+            with self.assertRaisesRegex(ValueError, 'comparison_mode'):
+                compare(inputs, root / 'invalid', comparison_mode='invalid')
+
     def test_rpe_comparison_uses_common_pairs_and_equal_trial_weights(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -469,7 +506,7 @@ class EvaluationTests(unittest.TestCase):
             (config_dir / 'settings.yaml').write_text('alignment: none\n')
             manifest = dict(evaluation_config='settings.yaml', gt_csv='../gt.csv',
                             estimate_time_unit='s', gt_time_unit='ns', time_min=0, time_max=2,
-                            output_dir='../output', trials=[
+                            output_dir='../output', comparison_mode='per_trial', trials=[
                 dict(label=f'trial{index}', group='method', csv=f'../est{index}.csv',
                      **({'estimate_time_unit': 'ms'} if index == 1 else {})) for index in range(2)])
             path = config_dir / 'batch.yaml'

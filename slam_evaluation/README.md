@@ -6,7 +6,7 @@
 
 | Variable | Type | Description |
 |---|---|---|
-| `alignment` | string | 推定軌跡の座標合わせ．`none`は変換なし，`initial`は最初の有効APE時刻の位置・姿勢を一致，`se3`は有効APE時刻の位置を剛体変換で最小二乗合わせする．比較時は全試行共通の有効時刻で再計算する．スケールは変更しない |
+| `alignment` | string | 推定軌跡の座標合わせ．`none`は変換なし，`initial`は最初の有効APE時刻の位置・姿勢を一致，`se3`は有効APE時刻の位置を剛体変換で最小二乗合わせする．`common`比較時は全試行共通の有効時刻で再計算する．スケールは変更しない |
 | `position_error_frame` | string | 位置誤差の成分を表す座標系．`world`，`gt_body`，`odom_body`から選ぶ |
 | `linear_velocity_error_frame` | string | 並進速度誤差の成分を表す座標系．選択肢は同じ．各時間区間の中間姿勢を使用する |
 | `angular_velocity_error_frame` | string | 角速度誤差の成分を表す座標系．選択肢は同じ．各時間区間の開始姿勢を使用する |
@@ -30,6 +30,7 @@
 |  | `gt_time_unit` | string | 正解軌跡の`timestamp`の単位．選択肢は同じ |
 |  | `time_min` | float / null | 正解軌跡の最初の時刻から評価開始までの秒数．`null`で下限なし |
 |  | `time_max` | float / null | 正解軌跡の最初の時刻から評価終了までの秒数．`null`で上限なし．`time_min`より大きくする |
+|  | `comparison_mode` | string | 任意．`common`（既定）は共通サンプルで再計算，`per_trial`は各試行の評価値を保持して集計する |
 |  | `min_common_interval_fraction` | float | 任意．比較に必要な実評価区間・有効APE時刻・有効RPEペアの共通割合．`0`より大きく`1`以下．既定は`0.98` |
 |  | `output_dir` | string | 一括評価結果の新規保存先ディレクトリ．実行前に存在していてはならない |
 | `trials` | `label` | string | 試行の一意な名前．結果のサブディレクトリ名にもなるため，`/`や`\`は使用できない |
@@ -241,6 +242,18 @@ python3 slam_evaluation/cli_batch.py --config slam_evaluation/config/evaluation_
 各設定ファイルは新規の出力ディレクトリを使用する．別のSLAM設定を実行するときは，その設定固有の`output_dir`を指定する．異なるSLAMの結果をまとめて比較するときは，各出力先の`trials/<label>/`を`cli_compare.py`に渡す．
 
 出力先の`trials/<label>/`に各試行の評価結果を保存し，2試行以上なら`comparison/`に試行別・手法別統計を自動保存する．1試行の場合は比較を省略する．解決済みの入力一覧を`batch_config.yaml`，バッチ共通の設定を`evaluation_settings.yaml`に，各試行で使用した時間単位を`trials/<label>/evaluation_config.yaml`に保存する．既存の出力先は上書きしない．途中で評価または比較に失敗した場合は停止し，それまでの結果を残すため，再実行には新しい出力先を指定する．
+
+`comparison_mode`で集計方式を選択する．省略時は従来の`common`である．感度解析間で同じ試行の評価値を固定する場合は，バッチYAMLに次を追加する．
+
+```yaml
+comparison_mode: per_trial
+```
+
+`per_trial`は各試行の`statistics.csv`の全指標を再計算せず，group内の試行を等重みで集計する．APEの位置合わせも単体評価の結果を保持する．GT・評価設定・指標定義の一致は要求するが，共通区間・共通時刻・共通ペアの割合による拒否は行わず，`min_common_interval_fraction`は適用しない．各試行の有効点数・ペア数と共通割合はメタデータに記録する．評価できた範囲が試行間で異なる点に留意する．
+
+HTMLとSVGのAPE・RPE時系列は各時刻で有効な試行から平均・標準偏差を求めるため，時刻によって寄与する試行数が異なる．統計表は時系列を再集計せず，保存済みの試行統計を使用する．軌跡は各試行の位置合わせを保持する．共通グリッドCSVは出力しない．既存の試行結果も`cli_compare.py --comparison-mode per_trial --output-dir <新規出力先> <試行ディレクトリ...>`で再集計できる．元の試行結果や既存の比較結果は上書きしない．
+
+以下の共通時刻による再計算・閾値判定の説明は，既定の`comparison_mode: common`に適用する．
 
 比較ではGTと評価条件の一致を確認し，実際の評価区間の共通部分が全試行を合わせた区間の指定割合以上であることを要求する．既定は全バッチ共通で98%とする．各試行の統計はその試行で評価できたサンプルから計算し，実際の区間と共通部分の割合を`comparison_metadata.json`に記録する．
 

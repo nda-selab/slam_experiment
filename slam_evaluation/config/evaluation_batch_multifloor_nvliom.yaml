@@ -6,6 +6,7 @@ gt_time_unit: ns
 # Seconds from the first GT timestamp; applies to metrics and plots.
 time_min: null
 time_max: 110
+comparison_mode: per_trial
 output_dir: ../../results/multifloor_nvliom
 trials:
   # No augmentation

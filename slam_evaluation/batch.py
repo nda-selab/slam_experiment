@@ -15,11 +15,11 @@ def load_batch(path):
     document = yaml.safe_load(path.read_text())
     required = {'evaluation_config', 'gt_csv', 'estimate_time_unit', 'gt_time_unit',
                 'time_min', 'time_max', 'output_dir', 'trials'}
-    allowed = required | {'min_common_interval_fraction'}
+    allowed = required | {'min_common_interval_fraction', 'comparison_mode'}
     if not isinstance(document, dict) or not required <= set(document) or set(document) - allowed:
         raise ValueError('Batch YAML requires exactly evaluation_config, gt_csv, '
                          'estimate_time_unit, gt_time_unit, time_min, time_max, output_dir and trials; '
-                         'min_common_interval_fraction is optional')
+                         'min_common_interval_fraction and comparison_mode are optional')
 
     def resolve(value, field):
         if not isinstance(value, str) or not value.strip():
@@ -81,11 +81,14 @@ def load_batch(path):
     if (isinstance(min_fraction, bool) or not isinstance(min_fraction, (int, float))
             or not 0 < min_fraction <= 1):
         raise ValueError('min_common_interval_fraction must be greater than 0 and at most 1')
-    return settings, output, trials, min_fraction
+    mode = document.get("comparison_mode", "common")
+    if mode not in ("common", "per_trial"):
+        raise ValueError("comparison_mode must be common or per_trial")
+    return settings, output, trials, min_fraction, mode
 
 
 def evaluate_batch(path, plot=False):
-    settings, output, trials, min_fraction = load_batch(path)
+    settings, output, trials, min_fraction, mode = load_batch(path)
     output.mkdir(parents=True, exist_ok=False)
     (output / 'evaluation_settings.yaml').write_text(yaml.safe_dump(settings, sort_keys=False))
     (output / 'batch_config.yaml').write_text(yaml.safe_dump(dict(
@@ -94,7 +97,7 @@ def evaluate_batch(path, plot=False):
         estimate_time_unit=settings['estimate_time_unit'],
         gt_time_unit=settings['gt_time_unit'],
         time_min=settings['time_min'], time_max=settings['time_max'],
-        min_common_interval_fraction=min_fraction,
+        min_common_interval_fraction=min_fraction, comparison_mode=mode,
         output_dir=str(output), trials=trials), sort_keys=False))
     directories = []
     for trial in trials:
@@ -109,7 +112,7 @@ def evaluate_batch(path, plot=False):
     if len(directories) > 1:
         compare(directories, output / 'comparison',
                 [trial['label'] for trial in trials],
-                [trial['group'] for trial in trials], min_fraction)
+                [trial['group'] for trial in trials], min_fraction, comparison_mode=mode)
         if plot:
             from .plotter import load_group_timeseries
             from .viewer import write_comparison_viewer

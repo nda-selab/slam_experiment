@@ -22,6 +22,8 @@ def main():
     parser.add_argument('--min-common-interval-fraction', type=float,
                         default=MIN_COMMON_INTERVAL_FRACTION,
                         help='Minimum shared fraction of intervals, APE times and RPE pairs (default: 0.98)')
+    parser.add_argument("--comparison-mode", choices=("common", "per_trial"), default="common",
+                        help="Use common valid samples or preserve each trial evaluation")
     args = parser.parse_args()
     if args.plots_only and args.evaluations:
         parser.error('--plots-only does not take evaluation directories')
@@ -35,7 +37,7 @@ def main():
             print(f'Saved comparison plots: {args.output_dir}')
             return
         trials, _ = compare(args.evaluations, args.output_dir, args.labels, args.groups,
-                            args.min_common_interval_fraction)
+                            args.min_common_interval_fraction, comparison_mode=args.comparison_mode)
         if args.plot:
             from slam_evaluation.plotter import plot_comparison
             plot_comparison(trials, args.output_dir)

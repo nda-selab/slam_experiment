@@ -91,7 +91,7 @@
     </section>
   </div>
   <h2>GT・試行別の軌跡</h2>
-  <p>比較時のAPEと同じ位置合わせ・共通有効時刻で表示する．右手XYZ座標系（X × Y = Z），各軸の単位はm，縮尺は等しい．</p>
+  <p>選択した集計方式のAPEと同じ位置合わせ・有効時刻で表示する．右手XYZ座標系（X × Y = Z），各軸の単位はm，縮尺は等しい．</p>
   <div class="layout">
     <section class="panel" aria-label="軌跡の表示設定">
       <div class="field"><label for="trajectory-view">表示方向</label>
@@ -270,6 +270,7 @@
     statsNote.textContent = `単位：${metric.unit}．誤差座標系：${frame || '—'}．RMSE・MAEは各試行の評価区間で計算し，group内で等重みに集計した値．`;
     if (metric.kind === 'rpe' && data.rpe) {
       statsNote.textContent = `単位：${metric.unit}．RPE時間幅：${data.rpe.delta_sec} s，開始時刻の刻み：${data.rpe.step_sec} s．全試行に共通する有効ペア${data.rpe.common_pair_count}件で試行ごとの統計を計算し，group内で等重みに集計．欠測区間は線を接続しない．`;
+      if (data.rpe.statistics_scope === 'per_trial') statsNote.textContent = `単位：${metric.unit}．RPE時間幅：${data.rpe.delta_sec} s．各試行の有効ペアによる統計を保持し，group内で等重みに集計．有効ペア数（入力順）：${data.rpe.trial_valid_pair_counts.join(', ')}．時系列は各時刻で有効な試行の平均・標準偏差．`;
       if (frame === 'gt_body_end') {
         statsNote.textContent += ' 成分はGT区間終点の機体座標系での符号付き誤差．';
         if (metric.name.includes('rotation_vector')) {
@@ -280,6 +281,7 @@
     if (metric.kind === 'pose' && data.ape) {
       const reference = data.ape.alignment_reference_s === null ? '' : `，基準時刻：${(data.ape.alignment_reference_s - data.ape.grid_origin_s).toFixed(3)} s（GT先頭基準）`;
       statsNote.textContent = `単位：${metric.unit}．誤差座標系：${frame || '—'}．APE刻み：${data.ape.step_sec} s．全試行に共通する有効時刻${data.ape.common_point_count}点で位置合わせ（${data.ape.alignment}${reference}）と統計を再計算し，group内で等重みに集計．欠測区間は線を接続しない．`;
+      if (data.ape.statistics_scope === 'per_trial') statsNote.textContent = `単位：${metric.unit}．APE刻み：${data.ape.step_sec} s．各試行の位置合わせ（${data.ape.alignment}）と統計を保持し，group内で等重みに集計．有効点数（入力順）：${data.ape.trial_valid_point_counts.join(', ')}．時系列は各時刻で有効な試行の平均・標準偏差．`;
     }
   }
   function draw() {
@@ -299,8 +301,9 @@
       return {name: group.name, color: colors[index], time: series.time,
         metric: series.metrics[metric.name]};
     });
-    const start = Math.max(...entries.map(item => item.time[0]));
-    const end = Math.min(...entries.map(item => item.time[item.time.length - 1]));
+    const independent = data.ape?.statistics_scope === 'per_trial' || data.rpe?.statistics_scope === 'per_trial';
+    const start = (independent ? Math.min : Math.max)(...entries.map(item => item.time[0]));
+    const end = (independent ? Math.max : Math.min)(...entries.map(item => item.time[item.time.length - 1]));
     if (end < start || (end === start && metric.kind !== 'rpe' && !(metric.kind === 'pose' && data.ape))) {
       status.textContent = '選択したgroupに共通する時刻区間がありません．';
       return;

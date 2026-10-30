@@ -6,6 +6,7 @@ gt_time_unit: ns
 # Seconds from the first GT timestamp; applies to metrics and plots.
 time_min: null
 time_max: null
+comparison_mode: per_trial
 output_dir: ../../results/longcorridor_nvliom
 trials:
   # No augmentation
