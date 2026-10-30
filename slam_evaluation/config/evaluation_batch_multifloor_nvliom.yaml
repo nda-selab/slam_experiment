@@ -11,19 +11,19 @@ trials:
   # No augmentation
   - label: nvliom_001
     group: nvliom
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20260928_125436/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20261029_161204/attempt_001/data/odom_001.csv
   - label: nvliom_002
     group: nvliom
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20260928_125436/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20261029_161204/attempt_002/data/odom_001.csv
   - label: nvliom_003
     group: nvliom
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20260928_125436/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20261029_161204/attempt_003/data/odom_001.csv
   - label: nvliom_004
     group: nvliom
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20260928_125436/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20261029_161204/attempt_004/data/odom_001.csv
   - label: nvliom_005
     group: nvliom
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20260928_125436/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom/20261029_161204/attempt_005/data/odom_001.csv
 
   # NN-Mid augmentation +001
   - label: nvliom_nn_001_001
@@ -109,19 +109,19 @@ trials:
   # Spot augmentation +005
   - label: nvliom_spot_005_001
     group: nvliom_spot_005
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_spot_num_aug_points_5/20260928_121934/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_spot_num_aug_points_5/20261029_163118/attempt_001/data/odom_001.csv
   - label: nvliom_spot_005_002
     group: nvliom_spot_005
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_spot_num_aug_points_5/20260928_121934/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_spot_num_aug_points_5/20261029_163118/attempt_002/data/odom_001.csv
   - label: nvliom_spot_005_003
     group: nvliom_spot_005
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_spot_num_aug_points_5/20260928_121934/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_spot_num_aug_points_5/20261029_163118/attempt_003/data/odom_001.csv
   - label: nvliom_spot_005_004
     group: nvliom_spot_005
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_spot_num_aug_points_5/20260928_121934/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_spot_num_aug_points_5/20261029_163118/attempt_004/data/odom_001.csv
   - label: nvliom_spot_005_005
     group: nvliom_spot_005
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_spot_num_aug_points_5/20260928_121934/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_spot_num_aug_points_5/20261029_163118/attempt_005/data/odom_001.csv
 
   # Geometric augmentation +001
   - label: nvliom_geo_001_001
@@ -190,16 +190,16 @@ trials:
   # Geometric augmentation +005
   - label: nvliom_geo_005_001
     group: nvliom_geo_005
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_geometry_num_aug_points_5/20260928_142251/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_geometry_num_aug_points_5/20261029_165237/attempt_001/data/odom_001.csv
   - label: nvliom_geo_005_002
     group: nvliom_geo_005
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_geometry_num_aug_points_5/20260928_142251/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_geometry_num_aug_points_5/20261029_165237/attempt_002/data/odom_001.csv
   - label: nvliom_geo_005_003
     group: nvliom_geo_005
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_geometry_num_aug_points_5/20260928_142251/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_geometry_num_aug_points_5/20261029_165237/attempt_003/data/odom_001.csv
   - label: nvliom_geo_005_004
     group: nvliom_geo_005
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_geometry_num_aug_points_5/20260928_142251/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_geometry_num_aug_points_5/20261029_165237/attempt_004/data/odom_001.csv
   - label: nvliom_geo_005_005
     group: nvliom_geo_005
-    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_geometry_num_aug_points_5/20260928_142251/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/multifloor_nvliom_augslam_geometry_num_aug_points_5/20261029_165237/attempt_005/data/odom_001.csv

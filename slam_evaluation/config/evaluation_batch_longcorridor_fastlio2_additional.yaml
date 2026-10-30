@@ -11,19 +11,19 @@ trials:
   # No augmentation
   - label: fastlio2_001
     group: fastlio2
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_001/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20261028_185059/attempt_001/data/odom_001.csv
   - label: fastlio2_002
     group: fastlio2
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_002/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20261028_185059/attempt_002/data/odom_001.csv
   - label: fastlio2_003
     group: fastlio2
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_003/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20261028_185059/attempt_003/data/odom_001.csv
   - label: fastlio2_004
     group: fastlio2
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_004/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20261028_185059/attempt_004/data/odom_001.csv
   - label: fastlio2_005
     group: fastlio2
-    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20260928_100538/attempt_005/data/odom_001.csv
+    csv: /home/yozefu03/Evaluation/experiment_results/longcorridor_fastlio2/20261028_185059/attempt_005/data/odom_001.csv
 
   # Geometric augmentation +001 dir_sigma_rel 0.00025
   - label: fastlio2_geo_001_0.00025_001
