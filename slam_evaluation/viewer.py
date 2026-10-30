@@ -9,6 +9,7 @@ import numpy as np
 TEMPLATE = Path(__file__).with_name('comparison_viewer.html')
 TRAJECTORY_SCRIPT = Path(__file__).with_name('trajectory_viewer.js')
 RUNTIME_SCRIPT = Path(__file__).with_name('runtime_viewer.js')
+STATISTICS_SCRIPT = Path(__file__).with_name('statistics_viewer.js')
 MAX_VIEWER_POINTS = 600
 MAX_TRAJECTORY_POINTS = 2000
 
@@ -105,7 +106,11 @@ def write_comparison_viewer(series, output):
     ]
     metadata_path = output / 'comparison_metadata.json'
     metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
-    payload = json.dumps({'groups': list(groups.values()), 'metrics': metrics,
+    resolved_output = output.resolve()
+    comparison_name = (resolved_output.parent.name if resolved_output.name == 'comparison'
+                       else resolved_output.name)
+    payload = json.dumps({'comparison_name': comparison_name,
+                          'groups': list(groups.values()), 'metrics': metrics,
                           'statistics': statistics.to_dict('records'),
                           'runtime': viewer_runtime(output),
                           'trajectories': viewer_trajectories(output, metadata),
@@ -114,4 +119,5 @@ def write_comparison_viewer(series, output):
     html = TEMPLATE.read_text(encoding='utf-8').replace('/* DATA_PLACEHOLDER */', payload)
     html = html.replace('/* TRAJECTORY_SCRIPT */', TRAJECTORY_SCRIPT.read_text(encoding='utf-8'))
     html = html.replace('/* RUNTIME_SCRIPT */', RUNTIME_SCRIPT.read_text(encoding='utf-8'))
+    html = html.replace('/* STATISTICS_SCRIPT */', STATISTICS_SCRIPT.read_text(encoding='utf-8'))
     (output / 'comparison_viewer.html').write_text(html, encoding='utf-8')

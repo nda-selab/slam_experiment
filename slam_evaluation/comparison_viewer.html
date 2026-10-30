@@ -23,6 +23,7 @@
     .tabs { display: flex; gap: 8px; border-bottom: 1px solid #d0d5dd; margin: 18px 0; padding-bottom: 8px; }
     [role="tab"][aria-selected="true"] { background: #175cd3; border-color: #175cd3; color: white; }
     button:focus-visible { outline: 3px solid #84adff; outline-offset: 2px; }
+    #summary-groups { max-height: 280px; overflow: auto; border: 1px solid #eaecf0; border-radius: 6px; }
     #runtime-groups { max-height: 50vh; overflow: auto; }
     #runtime-chart { display: block; width: 100%; height: auto; }
     #runtime-status { margin: 10px 0; }
@@ -52,6 +53,8 @@
     th, td { padding: 9px 12px; border-bottom: 1px solid #eaecf0; text-align: right; }
     th:first-child, td:first-child { text-align: left; }
     th { background: #f9fafb; font-size: 0.85rem; }
+    .summary-improved { color: #175cd3; background: #eff8ff; }
+    .summary-best { color: #067647; background: #ecfdf3; font-weight: 700; }
     .table-note { font-size: 0.85rem; margin-top: 8px; }
     @media (max-width: 760px) { body { padding: 12px; } .layout { grid-template-columns: 1fr; } #groups { max-height: 220px; } }
   </style>
@@ -62,6 +65,7 @@
   <div class="tabs" role="tablist" aria-label="比較の種類">
     <button id="accuracy-tab" type="button" role="tab" aria-selected="true" aria-controls="accuracy-panel">精度・軌跡</button>
     <button id="runtime-tab" type="button" role="tab" aria-selected="false" aria-controls="runtime-panel" tabindex="-1">実時間</button>
+    <button id="summary-tab" type="button" role="tab" aria-selected="false" aria-controls="summary-panel" tabindex="-1">評価値一覧</button>
   </div>
   <div id="accuracy-panel" role="tabpanel" aria-labelledby="accuracy-tab">
   <p>指標とgroupを選択して平均誤差を比較する．帯は各groupの±1標準偏差を表す．</p>
@@ -120,6 +124,44 @@
     </section>
   </div>
   </div>
+  <section id="summary-panel" class="panel" role="tabpanel" aria-labelledby="summary-tab" hidden>
+    <div class="layout">
+      <div class="field"><label for="summary-statistic">評価指標</label>
+        <select id="summary-statistic"><option value="mae" selected>MAE</option><option value="rmse">RMSE</option></select>
+      </div>
+      <div class="field"><label for="summary-baseline">ベースライン（無拡張）</label>
+        <select id="summary-baseline"></select>
+      </div>
+      <div class="field"><label for="summary-search">groupを検索</label>
+        <input id="summary-search" type="search" placeholder="groupを検索">
+        <div class="actions"><button id="summary-all" type="button">全選択</button><button id="summary-none" type="button">全解除</button></div>
+        <div id="summary-groups" role="group" aria-label="一覧に表示するgroup"></div>
+        <p class="table-note">検索中の全選択・全解除は検索に一致するgroupに適用する．選択は精度表・処理時間表に共通．</p>
+      </div>
+    </div>
+    <h2 id="summary-title">APE・RPE一覧</h2>
+    <div class="actions"><button id="summary-markdown" type="button">2つの表をMarkdownで一括保存</button></div>
+    <div class="table-wrap">
+      <table aria-labelledby="summary-title" aria-describedby="summary-note">
+        <thead>
+          <tr><th rowspan="2" scope="col">group</th><th colspan="3" scope="colgroup">APE：位置誤差 [m]</th><th scope="colgroup">APE：姿勢誤差 [deg]</th><th colspan="3" scope="colgroup">RPE：並進 [m]</th><th colspan="3" scope="colgroup">RPE：回転ベクトル [deg]</th></tr>
+          <tr><th scope="col">X</th><th scope="col">Y</th><th scope="col">Z</th><th scope="col">姿勢角</th><th scope="col">X</th><th scope="col">Y</th><th scope="col">Z</th><th scope="col">X</th><th scope="col">Y</th><th scope="col">Z</th></tr>
+        </thead>
+        <tbody id="summary-body"></tbody>
+      </table>
+    </div>
+    <p class="table-note"><span class="summary-improved">青：ベースラインより小さい</span> ／ <span class="summary-best">緑・太字：全group中の最小値（同率を含む）</span>．各成分の平均値を丸め前の値で判定し，最小値の色を優先する．検索・選択を変更しても色の判定対象は全groupのまま．ベースライン未選択・成分欠損時は最小値のみ色付けする．</p>
+    <p id="summary-note" class="table-note"></p>
+    <h2 id="summary-runtime-title">平均処理時間 ± 標準偏差 [s]</h2>
+    <div class="table-wrap">
+      <table aria-labelledby="summary-runtime-title" aria-describedby="summary-runtime-note">
+        <thead><tr><th scope="col">group</th><th scope="col">元点群起点（C−A）[s]</th><th scope="col">拡張点群起点（C−B）[s]</th></tr></thead>
+        <tbody id="summary-runtime-body"></tbody>
+      </table>
+    </div>
+    <p id="summary-runtime-note" class="table-note">入力待ちを含む試行全体の経過実時間の平均 ± 母標準偏差．A：元点群の初回受信，B：拡張点群の初回受信，C：オドメトリの最終受信．1フレーム当たりの計算時間ではない．有効な記録を等重みで集計し，未計測は0として扱わない．各セルのツールチップに有効試行数を表示する．</p>
+    <p id="summary-status" role="status" aria-live="polite"></p>
+  </section>
   <div id="runtime-panel" role="tabpanel" aria-labelledby="runtime-tab" hidden>
     <p>入力待ちを含む試行全体の経過実時間を比較する．棒は手法別の平均，エラーバーは±母標準偏差を表す．単位は秒．</p>
     <div class="layout">
@@ -420,5 +462,6 @@
 </script>
 <script>/* TRAJECTORY_SCRIPT */</script>
 <script>/* RUNTIME_SCRIPT */</script>
+<script>/* STATISTICS_SCRIPT */</script>
 </body>
 </html>

@@ -318,3 +318,15 @@ GTの内容，評価設定，指標定義が異なる結果や，実評価区間
 MPLCONFIGDIR=/tmp/slam-evaluation-mpl python3 -m unittest discover -s tests -v
 node --test tests/test_trajectory_geometry.js tests/test_runtime_viewer.js
 ```
+
+### 評価値一覧タブ
+
+生成HTMLの「評価値一覧」タブは，groupを行，APEの位置X・Y・Z［m］・姿勢角［deg］とRPEの並進XYZ・回転ベクトルXYZを10列として表示する．既定値は試行別MAEの平均±母標準偏差であり，RMSEに切り替えられる．値は`group_statistics.csv`の集計結果を使用し，再計算しない．`common`・`per_trial`の両方式に対応する．表示は小数第3位までとし，未収録の成分は「—」で示す．group名による検索に対応し，各セルのツールチップに試行数と座標系を表示する．既存HTMLへの反映には`cli_compare.py --output-dir <比較ディレクトリ> --plots-only`で再生成する．
+
+一覧の色は各成分のMAE／RMSE平均値を丸め前の値で判定する．ベースラインより小さい値は青，全group中の最小値は緑・太字とし，同率最小もすべて強調する．最小値の色を優先し，検索による行の絞り込みでは判定対象を変更しない．ベースラインは画面で選択でき，付属設定の無拡張group名（`fastlio2`，`loglio2`，`nvliom`，`voxelmap`，`voxelmapplus`）が1つだけ含まれる場合は自動選択する．未選択またはベースラインの成分が欠損している場合は，その成分の最小値のみ色付けする．
+
+評価値一覧のgroupはチェックボックスで選択でき，既定は全選択である．検索・選択は精度表と処理時間表に共通して適用する．検索中の「全選択」「全解除」は検索に一致するgroupのみを対象とし，検索を解除してもチェック状態を保持する．色の判定対象は選択状態にかかわらず全groupとする．
+
+同タブの処理時間表には，元点群起点・拡張点群起点の経過実時間を平均±母標準偏差［s］で表示する．`group_runtime_statistics.csv`の保存値を使用する．これは入力待ちを含む試行全体の経過時間であり，1フレーム当たりの計算時間ではない．未計測は「未計測」とし，各セルのツールチップに有効試行数を表示する．MAE／RMSE切り替えによって処理時間の値は変わらない．
+
+「2つの表をMarkdownで一括保存」ボタンで，表示中のgroupの精度表と処理時間表を1つのUTF-8 Markdownファイルに保存する．ファイル名は`<比較結果名>_ape_rpe_<maeまたはrmse>_runtime_mean_std.md`とする．精度表は選択中のMAE／RMSEを反映し，ベースラインより小さいセルを太字，最小値を太字＋下線で表す．最小値の判定対象は非表示を含む全groupである．下線は`<u><strong>...</strong></u>`で表すため，HTML対応のMarkdownビューアーを使用する．両表とも画面と同じ小数第3位までの値を保存し，group名の表区切り文字・HTML・Markdown特殊文字はエスケープする．

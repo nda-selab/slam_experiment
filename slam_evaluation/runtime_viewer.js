@@ -2,7 +2,7 @@
 function initRuntimeViewer(document, data) {
   'use strict';
   const byId = id => document.getElementById(id);
-  const tabs = ['accuracy', 'runtime'].map(name => byId(`${name}-tab`));
+  const tabs = ['accuracy', 'runtime', 'summary'].map(name => byId(`${name}-tab`));
   function selectTab(index) {
     tabs.forEach((tab, i) => {
       tab.setAttribute('aria-selected', String(i === index));
