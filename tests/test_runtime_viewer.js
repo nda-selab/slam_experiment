@@ -132,8 +132,8 @@ test('legacy HTML has a useful empty state; measured zero is distinct from missi
 
 test('summary maps all ten columns to saved MAE values and switches to RMSE', () => {
   const metrics = ['position_x_error', 'position_y_error', 'position_z_error', 'attitude_angle_error',
-    'rpe_translation_x_error', 'rpe_translation_y_error', 'rpe_translation_z_error',
-    'rpe_rotation_vector_x_error', 'rpe_rotation_vector_y_error', 'rpe_rotation_vector_z_error'];
+    'rpe_translation_rate_x_error', 'rpe_translation_rate_y_error', 'rpe_translation_rate_z_error',
+    'rpe_rotation_vector_rate_x_error', 'rpe_rotation_vector_rate_y_error', 'rpe_rotation_vector_rate_z_error'];
   const label = '<img src=x onerror=alert(1)>';
   const get = setup(undefined, metrics.map((metric, i) => ({group: label, metric,
     mae_mean: i, mae_std: 0.125, rmse_mean: i + 10, rmse_std: 0.25, trial_count: 5, frame: 'gt_body'})));

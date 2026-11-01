@@ -8,8 +8,8 @@ function summaryTableMarkdown(body, kind) {
   const headers = kind === 'runtime'
     ? ['group', '元点群起点 [s]', '拡張点群起点 [s]'] : [
       'group', 'APE X [m]', 'APE Y [m]', 'APE Z [m]', 'APE 姿勢角 [deg]',
-      'RPE 並進X [m]', 'RPE 並進Y [m]', 'RPE 並進Z [m]',
-      'RPE 回転X [deg]', 'RPE 回転Y [deg]', 'RPE 回転Z [deg]',
+      'RPE rate 並進X [m/s]', 'RPE rate 並進Y [m/s]', 'RPE rate 並進Z [m/s]',
+      'RPE rate 回転X [deg/s]', 'RPE rate 回転Y [deg/s]', 'RPE rate 回転Z [deg/s]',
     ];
   const lines = ['| ' + headers.join(' | ') + ' |',
     '| ' + headers.map((_, i) => i === 0 ? ':---' : '---:').join(' | ') + ' |'];
@@ -32,7 +32,7 @@ function summaryMarkdown(accuracyBody, runtimeBody, statistic, baseline, name) {
     '## 精度評価：' + statistic.toUpperCase() + 'の平均 ± 母標準偏差', '',
     '太字：ベースラインより小さい値。太字＋下線：全group中の最小値（同率・非表示groupを含む）。判定は丸め前の平均値を使用。', '',
     summaryTableMarkdown(accuracyBody, 'accuracy'), '',
-    'RPE回転成分は回転ベクトル。欠損は「—」。下線表示にはHTMLタグ対応のMarkdownビューアーが必要。', '',
+    'RPE rateは各ペアのRPEを時間幅で割った値。回転成分は回転ベクトルを時間幅で割った値。欠損は「—」。下線表示にはHTMLタグ対応のMarkdownビューアーが必要。', '',
     '## 処理時間：平均 ± 母標準偏差 [s]', '',
     summaryTableMarkdown(runtimeBody, 'runtime'), '',
     '元点群／拡張点群の初回受信から最終オドメトリ受信までの実時間。入力待ちを含む試行全体の時間であり，1フレーム当たりの計算時間ではない。未計測は集計から除外。', '',
@@ -47,7 +47,7 @@ function initStatisticsViewer(document, data) {
   const metrics = [
     ...['x', 'y', 'z'].map(axis => `position_${axis}_error`),
     'attitude_angle_error',
-    ...['translation', 'rotation_vector'].flatMap(kind =>
+    ...['translation_rate', 'rotation_vector_rate'].flatMap(kind =>
       ['x', 'y', 'z'].map(axis => `rpe_${kind}_${axis}_error`)),
   ];
   const statistics = data.statistics || [];
@@ -147,7 +147,7 @@ function initStatisticsViewer(document, data) {
       }
       runtimeBody.appendChild(tr);
     }
-    byId('summary-title').textContent = `APE・RPE一覧：試行別${statistic.toUpperCase()}の平均 ± 標準偏差`;
+    byId('summary-title').textContent = `APE・RPE rate一覧：試行別${statistic.toUpperCase()}の平均 ± 標準偏差`;
     byId('summary-status').textContent = selected.length
       ? `${selected.length} groupを表示．` : '該当するgroupがありません．';
     byId('summary-markdown').disabled = selected.length === 0;
@@ -158,7 +158,7 @@ function initStatisticsViewer(document, data) {
     '各セルは試行別評価値の平均 ± 母標準偏差（group内で等重み）．小数第3位まで表示．未収録の成分は「—」．'
     + (independent ? '各試行の評価値・位置合わせを保持した集計．'
       : '比較結果に保存された集計値を表示．共通時刻方式では共通有効時刻・ペアによる評価値を使用．')
-    + 'RPE回転成分は回転ベクトルであり，roll・pitch・yawではない．'
+    + 'RPE rateは各ペアのRPEを時間幅で割った値．回転成分は回転ベクトルを時間幅で割った値であり，roll・pitch・yawの変化率ではない．'
     + (data.rpe ? `RPE時間幅：${data.rpe.delta_sec} s．` : '');
   selector.addEventListener('change', draw);
   baseline.addEventListener('change', draw);
@@ -179,7 +179,7 @@ function initStatisticsViewer(document, data) {
     link.href = url;
     const name = (data.comparison_name || 'comparison')
       .replace(/[<>:"/\\|?*\x00-\x1f\x7f\s]+/g, '_').replace(/^[.]+|[. ]+$/g, '') || 'comparison';
-    link.download = `${name}_ape_rpe_${selector.value}_runtime_mean_std.md`;
+    link.download = `${name}_ape_rpe_rate_${selector.value}_runtime_mean_std.md`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
