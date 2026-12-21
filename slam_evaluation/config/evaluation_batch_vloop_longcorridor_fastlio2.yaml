@@ -1,0 +1,25 @@
+# All paths below are relative to this YAML file.
+evaluation_config: evaluation.yaml
+gt_csv: /home/yozefu03/data/SubTMRS_longCorridor/ground_truth_path.csv
+estimate_time_unit: s
+gt_time_unit: ns
+# Seconds from the first GT timestamp; applies to metrics and plots.
+time_min: null
+time_max: null
+comparison_mode: per_trial
+output_dir: ../../results/vloop/longcorridor_fastlio2
+trials:
+  # No Optimization
+  - label: fastlio2_001
+    group: fastlio2
+    csv: /home/yozefu03/data_vloop/longcorridor_0_130/forward/odom_001.csv
+
+  # Non Split
+  - label: fastlio2_non_split_001
+    group: fastlio2_non_split
+    csv: /home/yozefu03/data_vloop/longcorridor_0_130/optimized/non_split/_optimized_forward.csv
+
+  # Split
+  - label: fastlio2_split_001
+    group: fastlio2_split
+    csv: /home/yozefu03/data_vloop/longcorridor_0_130/optimized/split/split_optimized_forward.csv

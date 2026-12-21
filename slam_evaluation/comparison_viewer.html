@@ -99,7 +99,7 @@
   <div class="layout">
     <section class="panel" aria-label="軌跡の表示設定">
       <div class="field"><label for="trajectory-view">表示方向</label>
-        <select id="trajectory-view"><option value="3d">3D空間</option><option value="xy">XY平面</option><option value="xz">XZ平面</option></select>
+        <select id="trajectory-view"><option value="3d">3D空間</option><option value="xy_xz">XY・XZ平面（共通縮尺）</option><option value="xy">XY平面</option><option value="xz">XZ平面</option></select>
       </div>
       <label class="toggle"><input id="trajectory-gt" type="checkbox" checked>GTを表示</label>
       <div id="trajectory-gt-style"></div>
@@ -116,6 +116,7 @@
       </fieldset>
       <div class="actions"><button id="trajectory-zoom-in" type="button" aria-label="軌跡を拡大">＋</button><button id="trajectory-zoom-out" type="button" aria-label="軌跡を縮小">−</button><button id="trajectory-reset" type="button">視点をリセット</button></div>
       <div class="actions"><button id="trajectory-download" type="button">軌跡をSVG保存</button></div>
+      <p class="table-note">「XY・XZ平面（共通縮尺）」では上段にXY，下段にXZを配置し，X軸の範囲・横位置と1 m当たりの長さを揃えて1枚のSVGに保存する．ズーム・移動は両図で連動する．</p>
       <p class="table-note">3D：ドラッグで回転，Shift＋ドラッグで移動．XY・XZ：ドラッグで移動．ホイールまたは＋／−で拡大縮小．キーボードでは図にフォーカスし，矢印キーで回転・移動，＋／−で拡大縮小，Homeでリセット．</p>
     </section>
     <section class="panel" aria-label="軌跡グラフ">

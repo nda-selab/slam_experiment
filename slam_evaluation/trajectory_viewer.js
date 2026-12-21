@@ -95,24 +95,84 @@ if (typeof document !== 'undefined') (() => {
   function rotate(point) {
     return trajectoryGeometry.cameraBasis(yaw, pitch).map(row => row.reduce((sum, value, axis) => sum + value * point[axis], 0));
   }
-  function ticks(min, max) {
-    const rough = (max - min) / 5;
-    const magnitude = 10 ** Math.floor(Math.log10(rough));
-    const step = [1, 2, 5, 10].find(value => value * magnitude >= rough) * magnitude;
-    if (!Number.isFinite(step) || step <= 0) return [];
-    const first = Math.ceil(min / step), last = Math.floor(max / step);
-    return Array.from({length: Math.min(20, Math.max(0, last - first + 1))}, (_, index) => (first + index) * step);
+  function ticks(min, max, position, fontSize = 13, anchor = 'middle') {
+    if (!Number.isFinite(min) || !Number.isFinite(max) || !(min < max)) return [];
+    const span = max - min;
+    // Retain the default six significant digits, adding precision for narrow
+    // ranges far from zero so the two endpoints remain distinguishable.
+    const digits = Math.min(17, Math.max(6,
+      Math.ceil(Math.log10(Math.max(Math.abs(min), Math.abs(max)))) - Math.floor(Math.log10(span)) + 3));
+    const format = value => Number(value.toPrecision(digits)).toLocaleString('en-US', {maximumSignificantDigits: digits});
+    const makeTick = value => {
+      const [x, y] = position(value);
+      return {value, label: format(value), x, y};
+    };
+    // One em per character conservatively bounds numeric sans-serif labels.
+    const box = tick => {
+      const width = tick.label.length * fontSize;
+      const left = tick.x - (anchor === 'middle' ? width / 2 : anchor === 'end' ? width : 0);
+      return {left, right: left + width, y: tick.y};
+    };
+    const separated = (a, b) => a.right + 6 <= b.left || b.right + 6 <= a.left
+      || Math.abs(a.y - b.y) >= fontSize + 6;
+    const firstTick = makeTick(min), lastTick = makeTick(max);
+    const dx = lastTick.x - firstTick.x, dy = lastTick.y - firstTick.y;
+    // If even the endpoint labels overlap, move their labels outward. The tick
+    // marks/grid lines stay at the actual endpoints and the metric scale is unchanged.
+    if (!separated(box(firstTick), box(lastTick))) {
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        const a = box(firstTick), b = box(lastTick);
+        const offset = ((dx >= 0 ? a.right - b.left : b.right - a.left) + 8) / 2;
+        firstTick.x -= Math.sign(dx || 1) * offset;
+        lastTick.x += Math.sign(dx || 1) * offset;
+      } else {
+        const offset = (fontSize + 8 - Math.abs(dy)) / 2;
+        firstTick.y -= Math.sign(dy) * offset;
+        lastTick.y += Math.sign(dy) * offset;
+      }
+      return [firstTick, lastTick];
+    }
+    // Select a complete uniform grid; never remove individual ticks. Prefer
+    // 4–10 intervals at a 1/2/5 × 10^n step whose multiples include both bounds.
+    // This gives -2..6 a step of 2, and -5..45 a step of 5 (including zero).
+    const candidates = [];
+    for (let intervals = 1; intervals <= 10; intervals++) {
+      const step = span / intervals;
+      if (!Number.isFinite(step) || step <= 0) continue;
+      const grid = Array.from({length: intervals + 1}, (_, index) =>
+        index === 0 ? firstTick : index === intervals ? lastTick : makeTick(min + index * step));
+      if (!grid.every((tick, index) => index === 0 ||
+          (tick.value > grid[index - 1].value && tick.label !== grid[index - 1].label &&
+            separated(box(tick), box(grid[index - 1]))))) continue;
+      const magnitude = 10 ** Math.floor(Math.log10(step));
+      const mantissa = step / magnitude;
+      const nearInteger = value => Math.abs(value - Math.round(value)) <= 1e-8;
+      const aligned = [1, 2, 5, 10].some(value => Math.abs(mantissa - value) <= 1e-8)
+        && nearInteger(min / step) && nearInteger(max / step);
+      candidates.push({intervals, aligned, grid});
+    }
+    const aligned = candidates.filter(candidate => candidate.aligned);
+    const preferred = aligned.find(candidate => candidate.intervals >= 4);
+    if (preferred) return preferred.grid;
+    if (aligned.length) return aligned.at(-1).grid;
+    // Arbitrary bounds (including zoom/pan ranges) may not admit a readable
+    // decimal step. Divide the exact range evenly, aiming for five intervals.
+    candidates.sort((a, b) => Math.abs(a.intervals - 5) - Math.abs(b.intervals - 5)
+      || a.intervals - b.intervals);
+    return candidates.length ? candidates[0].grid : [firstTick, lastTick];
   }
-  const format = value => Number(value.toPrecision(6)).toLocaleString('en-US', {maximumSignificantDigits: 6});
+
   function draw() {
     const selected = traces.filter((_, index) => checks[index].checked);
     if (showGT.checked) selected.push(gtTrace);
     svg.replaceChildren();
     const legend = selected.map(trace => ({trace, lines: trace.name.match(/[\s\S]{1,105}/gu) || ['']}));
-    const height = Math.max(560, 510 + legend.reduce((sum, item) => sum + item.lines.length, 0) * 22);
+    const combined = view.value === 'xy_xz';
+    const legendTop = combined ? 1002 : 512;
+    const height = Math.max(combined ? 1050 : 560, legendTop - 2 + legend.reduce((sum, item) => sum + item.lines.length, 0) * 22);
     svg.setAttribute('viewBox', `0 0 1000 ${height}`);
     element('rect', {width: 1000, height, fill: 'white'});
-    text(500, 30, `Trajectories — ${view.value.toUpperCase()}`, {'text-anchor': 'middle', 'font-size': 20});
+    text(500, 30, `Trajectories — ${combined ? 'XY / XZ' : view.value.toUpperCase()}`, {'text-anchor': 'middle', 'font-size': 20});
     text(500, 52, `Alignment: ${trajectories.alignment} · right-handed XYZ · equal axis scale · meters`, {'text-anchor': 'middle'});
     const bounds = [[Infinity, -Infinity], [Infinity, -Infinity], [Infinity, -Infinity]];
     let count = 0;
@@ -136,103 +196,129 @@ if (typeof document !== 'undefined') (() => {
       }
     });
     const center = bounds.map(([min, max]) => min / 2 + max / 2);
-    const vertical = view.value === 'xy' ? 1 : 2;
-    const radius = Math.hypot(...bounds.map(([min, max]) => max - min)) / 2;
-    // One pixels-per-meter factor for all axes; 3D is an orthographic projection.
-    const scale = zoom * (view.value === '3d'
-      ? Math.min(right - left, bottom - top) / (2.3 * radius)
-      : Math.min((right - left) / (bounds[0][1] - bounds[0][0]),
-        (bottom - top) / (bounds[vertical][1] - bounds[vertical][0])));
-    const origin = [(left + right) / 2 + pan[0], (top + bottom) / 2 + pan[1]];
-    const project = point => {
-      const local = point.map((value, axis) => value - center[axis]);
-      const pair = view.value === '3d' ? rotate(local) : [local[0], local[vertical]];
-      return [origin[0] + pair[0] * scale, origin[1] - pair[1] * scale];
-    };
-    const defs = element('defs');
-    const axisColors = ['#b42318', '#027a48', '#175cd3'];
-    axisColors.forEach((color, axis) => {
-      const marker = element('marker', {id: `trajectory-arrow-${axis}`, viewBox: '0 0 8 8', refX: 7, refY: 4,
-        markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse'}, defs);
-      element('path', {d: 'M0 0 L8 4 L0 8 Z', fill: color}, marker);
-    });
-    // In 2D, letterbox the axes rather than stretching one world axis.
-    const baseScale = scale / zoom;
-    const frameLeft = view.value === '3d' ? left : (left + right - baseScale * (bounds[0][1] - bounds[0][0])) / 2;
-    const frameRight = view.value === '3d' ? right : left + right - frameLeft;
-    const frameTop = view.value === '3d' ? top : (top + bottom - baseScale * (bounds[vertical][1] - bounds[vertical][0])) / 2;
-    const frameBottom = view.value === '3d' ? bottom : top + bottom - frameTop;
-    const clip = element('clipPath', {id: 'trajectory-clip'}, defs);
-    element('rect', {x: frameLeft, y: frameTop, width: frameRight - frameLeft, height: frameBottom - frameTop}, clip);
-    const plot = element('g', {'clip-path': 'url(#trajectory-clip)'});
-    const visibleBounds = bounds.map(bound => bound.slice());
-    if (view.value === '3d') {
-      for (let corner = 0; corner < 8; corner++) {
-        const point = bounds.map((bound, axis) => bound[(corner >> axis) & 1]);
-        for (let axis = 0; axis < 3; axis++) if (!(corner & (1 << axis))) {
-          const end = point.slice(); end[axis] = bounds[axis][1];
-          line(project(point), project(end), {}, plot);
+    // Fit both projections at one pixels-per-meter factor, including unequal Y/Z spans.
+    const sharedScale = Math.min((right - left) / (bounds[0][1] - bounds[0][0]),
+      (bottom - top) / (bounds[1][1] - bounds[1][0]),
+      (bottom - top) / (bounds[2][1] - bounds[2][0]));
+    const planes = combined ? ['xy', 'xz'] : [view.value];
+    for (const [index, plane] of planes.entries()) {
+      const top = combined ? 100 + index * 465 : 75;
+      const bottom = top + 365;
+      if (combined) text((left + right) / 2, top - 18, `${plane.toUpperCase()} plane`, {'text-anchor': 'middle', 'font-weight': 650});
+      const vertical = plane === 'xy' ? 1 : 2;
+      const radius = Math.hypot(...bounds.map(([min, max]) => max - min)) / 2;
+      // One pixels-per-meter factor for all axes; 3D is an orthographic projection.
+      const scale = zoom * (combined ? sharedScale : plane === '3d'
+        ? Math.min(right - left, bottom - top) / (2.3 * radius)
+        : Math.min((right - left) / (bounds[0][1] - bounds[0][0]),
+          (bottom - top) / (bounds[vertical][1] - bounds[vertical][0])));
+      const origin = [(left + right) / 2 + pan[0], (top + bottom) / 2 + pan[1]];
+      const project = point => {
+        const local = point.map((value, axis) => value - center[axis]);
+        const pair = plane === '3d' ? rotate(local) : [local[0], local[vertical]];
+        return [origin[0] + pair[0] * scale, origin[1] - pair[1] * scale];
+      };
+      const defs = element('defs');
+      const axisColors = ['#b42318', '#027a48', '#175cd3'];
+      axisColors.forEach((color, axis) => {
+        const marker = element('marker', {id: `trajectory-arrow-${plane}-${axis}`, viewBox: '0 0 8 8', refX: 7, refY: 4,
+          markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse'}, defs);
+        element('path', {d: 'M0 0 L8 4 L0 8 Z', fill: color}, marker);
+      });
+      // In 2D, letterbox the axes rather than stretching one world axis.
+      const baseScale = scale / zoom;
+      const frameLeft = plane === '3d' ? left : (left + right - baseScale * (bounds[0][1] - bounds[0][0])) / 2;
+      const frameRight = plane === '3d' ? right : left + right - frameLeft;
+      const frameTop = plane === '3d' ? top : (top + bottom - baseScale * (bounds[vertical][1] - bounds[vertical][0])) / 2;
+      const frameBottom = plane === '3d' ? bottom : top + bottom - frameTop;
+      const clip = element('clipPath', {id: `trajectory-clip-${plane}`}, defs);
+      element('rect', {x: frameLeft, y: frameTop, width: frameRight - frameLeft, height: frameBottom - frameTop}, clip);
+      const plot = element('g', {'data-plane': plane, 'clip-path': `url(#trajectory-clip-${plane})`});
+      const visibleBounds = bounds.map(bound => bound.slice());
+      if (plane === '3d') {
+        for (let corner = 0; corner < 8; corner++) {
+          const point = bounds.map((bound, axis) => bound[(corner >> axis) & 1]);
+          for (let axis = 0; axis < 3; axis++) if (!(corner & (1 << axis))) {
+            const end = point.slice(); end[axis] = bounds[axis][1];
+            line(project(point), project(end), {}, plot);
+          }
+        }
+        const base = bounds.map(bound => bound[0]);
+        for (let axis = 0; axis < 3; axis++) {
+          const end = base.slice(); end[axis] = bounds[axis][1];
+          line(project(base), project(end), {stroke: axisColors[axis], 'marker-end': `url(#trajectory-arrow-${plane}-${axis})`}, plot);
+          const p = project(end);
+          if (p[0] >= left && p[0] <= right && p[1] >= top && p[1] <= bottom)
+            text(p[0] + 8, p[1] - 10, `${'XYZ'[axis]} [m]`, {'font-weight': 650});
+          const tickPosition = value => {
+            const mark = base.slice(); mark[axis] = value;
+            const [x, y] = project(mark);
+            return [x + 4, y + 14];
+          };
+          for (const tick of ticks(...bounds[axis], tickPosition, 10, 'start')) {
+            const {value} = tick;
+            const mark = base.slice(); mark[axis] = value;
+            const xy = project(mark);
+            if (xy[0] < left || xy[0] > right || xy[1] < top || xy[1] > bottom) continue;
+            line([xy[0] - 3, xy[1]], [xy[0] + 3, xy[1]], {stroke: '#667085'}, plot);
+            text(tick.x, tick.y, tick.label, {'font-size': 10,
+              'data-tick-plane': plane, 'data-tick-axis': 'XYZ'[axis]});
+          }
+        }
+      } else {
+        // Derive ranges from the source bounds, avoiding pixel round-trip error
+        // that would otherwise turn an exact zero endpoint into a tiny residual.
+        const xInset = (bounds[0][1] - bounds[0][0]) * (1 - 1 / zoom) / 2;
+        const yInset = (bounds[vertical][1] - bounds[vertical][0]) * (1 - 1 / zoom) / 2;
+        const xRange = [bounds[0][0] + xInset - pan[0] / scale, bounds[0][1] - xInset - pan[0] / scale];
+        const yRange = [bounds[vertical][0] + yInset + pan[1] / scale, bounds[vertical][1] - yInset + pan[1] / scale];
+        visibleBounds[0] = xRange; visibleBounds[vertical] = yRange;
+        const xTickPosition = value => [origin[0] + (value - center[0]) * scale, frameBottom + 22];
+        const yTickPosition = value => [frameLeft - 10, origin[1] - (value - center[vertical]) * scale + 4];
+        for (const tick of ticks(...xRange, xTickPosition)) {
+          const {value} = tick;
+          const [x] = xTickPosition(value);
+          line([x, frameTop], [x, frameBottom], {}, plot);
+          text(tick.x, tick.y, tick.label, {'text-anchor': 'middle', 'data-tick-plane': plane, 'data-tick-axis': 'X'});
+        }
+        for (const tick of ticks(...yRange, yTickPosition, 13, 'end')) {
+          const {value} = tick;
+          const y = origin[1] - (value - center[vertical]) * scale;
+          line([frameLeft, y], [frameRight, y], {}, plot);
+          text(tick.x, tick.y, tick.label, {'text-anchor': 'end',
+            'data-tick-plane': plane, 'data-tick-axis': 'XYZ'[vertical]});
+        }
+        text((left + right) / 2, frameBottom + 48, 'X [m]', {'text-anchor': 'middle'});
+        text(frameLeft - 65, (top + bottom) / 2, `${'XYZ'[vertical]} [m]`, {transform: `rotate(-90 ${frameLeft - 65} ${(top + bottom) / 2})`, 'text-anchor': 'middle'});
+        element('rect', {'data-plane-frame': plane, x: frameLeft, y: frameTop, width: frameRight - frameLeft, height: frameBottom - frameTop, fill: 'none', stroke: '#98a2b3'});
+      }
+      for (const trace of selected) {
+        const group = element('g', {'data-trace': trace.name}, plot);
+        const axes = plane === '3d' ? [0, 1, 2] : [0, vertical];
+        for (const segment of trace.segments.flatMap(points => trajectoryGeometry.clipPolyline(points, visibleBounds, axes))) {
+          if (!segment.length) continue;
+          element('polyline', {points: segment.map(point => project(point).join(',')).join(' '),
+            fill: 'none', stroke: trace.color, 'stroke-width': trace.name === 'GT' ? 2.5 : 1.8,
+            'stroke-dasharray': trace.dash, 'stroke-linejoin': 'round'}, group);
+          if (segment.length === 1) {
+            const [cx, cy] = project(segment[0]);
+            element('circle', {cx, cy, r: 3, fill: trace.color}, group);
+          }
         }
       }
-      const base = bounds.map(bound => bound[0]);
-      for (let axis = 0; axis < 3; axis++) {
-        const end = base.slice(); end[axis] = bounds[axis][1];
-        line(project(base), project(end), {stroke: axisColors[axis], 'marker-end': `url(#trajectory-arrow-${axis})`}, plot);
-        const p = project(end);
-        if (p[0] >= left && p[0] <= right && p[1] >= top && p[1] <= bottom)
-          text(p[0] + 8, p[1] - 10, `${'XYZ'[axis]} [m]`, {'font-weight': 650});
-        for (const value of ticks(...bounds[axis])) {
-          const mark = base.slice(); mark[axis] = value;
-          const xy = project(mark);
-          if (xy[0] < left || xy[0] > right || xy[1] < top || xy[1] > bottom) continue;
-          line([xy[0] - 3, xy[1]], [xy[0] + 3, xy[1]], {stroke: '#667085'}, plot);
-          text(xy[0] + 4, xy[1] + 14, format(value), {'font-size': 10});
-        }
-      }
-    } else {
-      const xRange = [center[0] + (frameLeft - origin[0]) / scale, center[0] + (frameRight - origin[0]) / scale];
-      const yRange = [center[vertical] + (origin[1] - frameBottom) / scale, center[vertical] + (origin[1] - frameTop) / scale];
-      visibleBounds[0] = xRange; visibleBounds[vertical] = yRange;
-      for (const value of ticks(...xRange)) {
-        const x = origin[0] + (value - center[0]) * scale;
-        line([x, frameTop], [x, frameBottom], {}, plot);
-        text(x, frameBottom + 22, format(value), {'text-anchor': 'middle'});
-      }
-      for (const value of ticks(...yRange)) {
-        const y = origin[1] - (value - center[vertical]) * scale;
-        line([frameLeft, y], [frameRight, y], {}, plot);
-        text(frameLeft - 10, y + 4, format(value), {'text-anchor': 'end'});
-      }
-      text((left + right) / 2, frameBottom + 48, 'X [m]', {'text-anchor': 'middle'});
-      text(frameLeft - 65, (top + bottom) / 2, `${'XYZ'[vertical]} [m]`, {transform: `rotate(-90 ${frameLeft - 65} ${(top + bottom) / 2})`, 'text-anchor': 'middle'});
-      element('rect', {x: frameLeft, y: frameTop, width: frameRight - frameLeft, height: frameBottom - frameTop, fill: 'none', stroke: '#98a2b3'});
-    }
-    for (const trace of selected) {
-      const group = element('g', {'data-trace': trace.name}, plot);
-      const axes = view.value === '3d' ? [0, 1, 2] : [0, vertical];
-      for (const segment of trace.segments.flatMap(points => trajectoryGeometry.clipPolyline(points, visibleBounds, axes))) {
-        if (!segment.length) continue;
-        element('polyline', {points: segment.map(point => project(point).join(',')).join(' '),
-          fill: 'none', stroke: trace.color, 'stroke-width': trace.name === 'GT' ? 2.5 : 1.8,
-          'stroke-dasharray': trace.dash, 'stroke-linejoin': 'round'}, group);
-        if (segment.length === 1) {
-          const [cx, cy] = project(segment[0]);
-          element('circle', {cx, cy, r: 3, fill: trace.color}, group);
+      if (plane === '3d') {
+        // This fixed-position orientation triad follows the same camera as the data.
+        const anchor = [885, 130];
+        for (let axis = 0; axis < 3; axis++) {
+          const unit = [0, 0, 0]; unit[axis] = 1;
+          const direction = rotate(unit);
+          const end = [anchor[0] + direction[0] * 40, anchor[1] - direction[1] * 40];
+          line(anchor, end, {stroke: axisColors[axis], 'stroke-width': 2, 'marker-end': `url(#trajectory-arrow-${plane}-${axis})`, 'data-axis': 'XYZ'[axis]});
+          text(end[0] + (direction[0] < 0 ? -10 : 10), end[1] - 5, `+${'XYZ'[axis]}`, {'text-anchor': 'middle', fill: axisColors[axis]});
         }
       }
     }
-    if (view.value === '3d') {
-      // This fixed-position orientation triad follows the same camera as the data.
-      const anchor = [885, 130];
-      for (let axis = 0; axis < 3; axis++) {
-        const unit = [0, 0, 0]; unit[axis] = 1;
-        const direction = rotate(unit);
-        const end = [anchor[0] + direction[0] * 40, anchor[1] - direction[1] * 40];
-        line(anchor, end, {stroke: axisColors[axis], 'stroke-width': 2, 'marker-end': `url(#trajectory-arrow-${axis})`, 'data-axis': 'XYZ'[axis]});
-        text(end[0] + (direction[0] < 0 ? -10 : 10), end[1] - 5, `+${'XYZ'[axis]}`, {'text-anchor': 'middle', fill: axisColors[axis]});
-      }
-    }
-    let yy = 512;
+    let yy = legendTop;
     for (const {trace, lines} of legend) {
       line([left, yy - 4], [left + 30, yy - 4], {stroke: trace.color, 'stroke-width': 2.5, 'stroke-dasharray': trace.dash});
       for (const label of lines) { text(left + 40, yy, label); yy += 22; }
