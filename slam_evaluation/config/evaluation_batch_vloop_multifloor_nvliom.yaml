@@ -6,20 +6,20 @@ gt_time_unit: ns
 # Seconds from the first GT timestamp; applies to metrics and plots.
 time_min: null
 time_max: null
-comparison_mode: common
+comparison_mode: per_trial
 output_dir: ../../results/vloop/multifloor_nvliom
 trials:
   # No Optimization
   - label: nvliom_001
     group: nvliom
-    csv: 
+    csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/forward/data/all_poses.csv
 
-  # Split GTSAM
+  # Split
   - label: nvliom_split_gtsam_001
     group: nvliom_split_gtsam
-    csv: 
+    csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/optimized/split/split_optimized_forward.csv
 
-  # Non Split GTSAM
+  # Non Split
   - label: nvliom_non_split_gtsam_001
     group: nvliom_non_split_gtsam
-    csv: 
+    csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/optimized/non_split/non_split_optimized_forward.csv
