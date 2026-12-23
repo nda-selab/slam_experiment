@@ -1,0 +1,25 @@
+# All paths below are relative to this YAML file.
+evaluation_config: evaluation.yaml
+gt_csv: /home/yozefu03/data/SubTMRS_multifloor/ground_truth_path.csv
+estimate_time_unit: s
+gt_time_unit: ns
+# Seconds from the first GT timestamp; applies to metrics and plots.
+time_min: null
+time_max: null
+comparison_mode: common
+output_dir: ../../results/vloop/multifloor_nvliom
+trials:
+  # No Optimization
+  - label: nvliom_001
+    group: nvliom
+    csv: 
+
+  # Split GTSAM
+  - label: nvliom_split_gtsam_001
+    group: nvliom_split_gtsam
+    csv: 
+
+  # Non Split GTSAM
+  - label: nvliom_non_split_gtsam_001
+    group: nvliom_non_split_gtsam
+    csv: 

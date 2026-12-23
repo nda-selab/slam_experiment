@@ -6,20 +6,20 @@ gt_time_unit: ns
 # Seconds from the first GT timestamp; applies to metrics and plots.
 time_min: null
 time_max: null
-comparison_mode: per_trial
+comparison_mode: common
 output_dir: ../../results/vloop/longcorridor_fastlio2
 trials:
   # No Optimization
   - label: fastlio2_001
     group: fastlio2
-    csv: /home/yozefu03/data_vloop/longcorridor_0_130/forward/odom_001.csv
+    csv: /home/yozefu03/data_vloop/longcorridor_125s_279s/fastlio2/forward/odom_001.csv
 
-  # Non Split
-  - label: fastlio2_non_split_001
-    group: fastlio2_non_split
-    csv: /home/yozefu03/data_vloop/longcorridor_0_130/optimized/non_split/_optimized_forward.csv
-
-  # Split
+  # Split GTSAM
   - label: fastlio2_split_001
     group: fastlio2_split
-    csv: /home/yozefu03/data_vloop/longcorridor_0_130/optimized/split/split_optimized_forward.csv
+    csv: /home/yozefu03/data_vloop/longcorridor_125s_279s/fastlio2/optimized/split/split_optimized_forward.csv
+
+  # Non Split GTSAM
+  - label: fastlio2_non_split_001
+    group: fastlio2_non_split
+    csv: /home/yozefu03/data_vloop/longcorridor_125s_279s/fastlio2/optimized/non_split/non_split_optimized_forward.csv
