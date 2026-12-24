@@ -12,14 +12,14 @@ trials:
   # No Optimization
   - label: nvliom_001
     group: nvliom
-    csv: /home/yozefu03/data_vloop/longcorridor_0_130/nvliom/forward/odom_001.csv
+    csv: /home/yozefu03/data_vloop/longcorridor_125s_279s/nvliom/forward/data/all_poses.csv
 
   # Split GTSAM
-  - label: nvliom_split_gtsam_001
-    group: nvliom_split_gtsam
-    csv: /home/yozefu03/data_vloop/longcorridor_0_130/nvliom/optimized/split_gtsam/split_gtsam_optimized_forward.csv
+  - label: nvliom_split_001
+    group: nvliom_split
+    csv: /home/yozefu03/data_vloop/longcorridor_125s_279s/nvliom/optimized/offline/split/split_optimized_forward.csv
 
   # Non Split GTSAM
-  - label: nvliom_non_split_gtsam_001
-    group: nvliom_non_split_gtsam
-    csv: /home/yozefu03/data_vloop/longcorridor_0_130/nvliom/optimized/non_split_gtsam/non_split_gtsam_optimized_forward.csv
+  - label: nvliom_non_split_001
+    group: nvliom_non_split
+    csv: /home/yozefu03/data_vloop/longcorridor_125s_279s/nvliom/optimized/offline/non_split/non_split_optimized_forward.csv

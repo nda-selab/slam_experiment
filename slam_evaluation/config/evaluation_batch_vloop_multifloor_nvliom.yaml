@@ -6,20 +6,24 @@ gt_time_unit: ns
 # Seconds from the first GT timestamp; applies to metrics and plots.
 time_min: null
 time_max: null
-comparison_mode: per_trial
+comparison_mode: common
+#min_common_interval_fraction: 0.80
 output_dir: ../../results/vloop/multifloor_nvliom
 trials:
   # No Optimization
   - label: nvliom_001
     group: nvliom
     csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/forward/data/all_poses.csv
+    #csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/forward/odom_001.csv
 
   # Split
-  - label: nvliom_split_gtsam_001
-    group: nvliom_split_gtsam
-    csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/optimized/split/split_optimized_forward.csv
+  - label: nvliom_split_001
+    group: nvliom_split
+    csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/optimized/offline/split/split_optimized_forward.csv
+    #csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/optimized/online/split/split_optimized_forward.csv
 
   # Non Split
-  - label: nvliom_non_split_gtsam_001
-    group: nvliom_non_split_gtsam
-    csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/optimized/non_split/non_split_optimized_forward.csv
+  - label: nvliom_non_split_001
+    group: nvliom_non_split
+    csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/optimized/offline/non_split/non_split_optimized_forward.csv
+    #csv: /home/yozefu03/data_vloop/multifloor_0_135/nvliom/optimized/online/non_split/non_split_optimized_forward.csv
