@@ -98,7 +98,7 @@ if (typeof document !== 'undefined') (() => {
   function rotate(point) {
     return trajectoryGeometry.cameraBasis(yaw, pitch).map(row => row.reduce((sum, value, axis) => sum + value * point[axis], 0));
   }
-  function ticks(min, max, position, fontSize = 13, anchor = 'middle') {
+  function ticks(min, max, position, fontSize = 13, anchor = 'middle', axis = 0) {
     if (!Number.isFinite(min) || !Number.isFinite(max) || !(min < max)) return [];
     const step = axisSteps[axis];
     if (step !== null) {
@@ -182,7 +182,7 @@ if (typeof document !== 'undefined') (() => {
   }
 
   function draw() {
-    tickWarnings.clear()
+    tickWarnings.clear();
     const selected = traces.filter((_, index) => checks[index].checked);
     if (showGT.checked) selected.push(gtTrace);
     svg.replaceChildren();
