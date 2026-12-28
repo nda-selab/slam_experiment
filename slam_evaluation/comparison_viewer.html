@@ -42,7 +42,7 @@
     .trajectory-style { display: flex; gap: 8px; align-items: center; margin: 0 0 10px 20px; }
     .trajectory-style input[type="color"] { width: 38px; height: 32px; padding: 2px; flex: none; }
     .trajectory-style select { min-width: 0; padding: 4px; font-size: 0.85rem; }
-    .axis-range { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; margin: 6px 0; }
+    .axis-range { display: grid; grid-template-columns: 18px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; margin: 6px 0; }
     .axis-range input { min-width: 0; width: 100%; box-sizing: border-box; padding: 5px; }
     #trajectory-range-error { color: #b42318; font-size: 0.85rem; margin: 5px 0; }
     input[aria-invalid="true"] { outline: 2px solid #b42318; }
@@ -106,13 +106,31 @@
       <div class="actions"><button id="trajectory-all" type="button">試行を全選択</button><button id="trajectory-none" type="button">試行を全解除</button></div>
       <div id="trajectory-trials" aria-label="group・試行の選択"></div>
       <fieldset class="field">
-        <legend>軸範囲 [m]</legend>
-        <div class="axis-range"><span>X</span><input id="trajectory-x-min" type="number" step="any" placeholder="最小値" aria-label="X軸の最小値"><input id="trajectory-x-max" type="number" step="any" placeholder="最大値" aria-label="X軸の最大値"></div>
-        <div class="axis-range"><span>Y</span><input id="trajectory-y-min" type="number" step="any" placeholder="最小値" aria-label="Y軸の最小値"><input id="trajectory-y-max" type="number" step="any" placeholder="最大値" aria-label="Y軸の最大値"></div>
-        <div class="axis-range"><span>Z</span><input id="trajectory-z-min" type="number" step="any" placeholder="最小値" aria-label="Z軸の最小値"><input id="trajectory-z-max" type="number" step="any" placeholder="最大値" aria-label="Z軸の最大値"></div>
-        <p class="table-note">軸ごとに両欄を空欄にすると自動設定．</p>
+        <legend>軸範囲・目盛間隔 [m]</legend>
+        <div class="axis-range">
+          <span>X</span>
+          <input id="trajectory-x-min" type="number" step="any" placeholder="最小値">
+          <input id="trajectory-x-max" type="number" step="any" placeholder="最大値">
+          <input id="trajectory-x-step" type="number" step="any" placeholder="間隔" aria-label="X軸の目盛間隔">
+        </div>
+        <div class="axis-range">
+          <span>Y</span>
+          <input id="trajectory-y-min" type="number" step="any" placeholder="最小値">
+          <input id="trajectory-y-max" type="number" step="any" placeholder="最大値">
+          <input id="trajectory-y-step" type="number" step="any" placeholder="間隔" aria-label="Y軸の目盛間隔">
+        </div>
+        <div class="axis-range">
+          <span>Z</span>
+          <input id="trajectory-z-min" type="number" step="any" placeholder="最小値">
+          <input id="trajectory-z-max" type="number" step="any" placeholder="最大値">
+          <input id="trajectory-z-step" type="number" step="any" placeholder="間隔" aria-label="Z軸の目盛間隔">
+        </div>
+        <p class="table-note">空欄の項目は自動設定．</p>
         <p id="trajectory-range-error" role="alert"></p>
-        <div class="actions"><button id="trajectory-apply-range" type="button">範囲を適用</button><button id="trajectory-auto-range" type="button">全軸を自動に戻す</button></div>
+        <div class="actions">
+          <button id="trajectory-apply-range" type="button">設定を適用</button>
+          <button id="trajectory-auto-range" type="button">全軸を自動に戻す</button>
+        </div>
       </fieldset>
       <div class="actions"><button id="trajectory-zoom-in" type="button" aria-label="軌跡を拡大">＋</button><button id="trajectory-zoom-out" type="button" aria-label="軌跡を縮小">−</button><button id="trajectory-reset" type="button">視点をリセット</button></div>
       <div class="actions"><button id="trajectory-download" type="button">軌跡をSVG保存</button></div>

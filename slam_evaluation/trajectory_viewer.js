@@ -70,7 +70,10 @@ if (typeof document !== 'undefined') (() => {
   });
   const gtTrace = {name: 'GT', color: '#101828', dash: '', segments: trajectories.gt};
   let axisLimits = [null, null, null];
+  let axisSteps = [null, null, null];
   const rangeInputs = [...'xyz'].map(axis => ['min', 'max'].map(end => document.getElementById(`trajectory-${axis}-${end}`)));
+  const stepInputs = [...'xyz'].map(axis => document.getElementById(`trajectory-${axis}-step`)); 
+  const tickWarnings = new Set();
   const rangeError = document.getElementById('trajectory-range-error');
   let yaw, pitch, zoom, pan, drag = null;
   const left = 100, right = 950, top = 75, bottom = 440;
@@ -97,6 +100,22 @@ if (typeof document !== 'undefined') (() => {
   }
   function ticks(min, max, position, fontSize = 13, anchor = 'middle') {
     if (!Number.isFinite(min) || !Number.isFinite(max) || !(min < max)) return [];
+    const step = axisSteps[axis];
+    if (step !== null) {
+      const first = Math.ceil(min / step - 1e-9);
+      const last = Math.floor(max / step + 1e-9);
+      const count = last - first + 1;
+      if (Number.isSafeInteger(first) && Number.isSafeInteger(last)
+          && count > 0 && count <= 100) {
+        return Array.from({length: count}, (_, index) => {
+          const value = (first + index) * step || 0;
+          const [x, y] = position(value);
+          const label = value.toLocaleString('en-US', {maximumSignificantDigits: 15});
+          return {value, label, x, y};
+        });
+      }
+      tickWarnings.add('XYZ'[axis]);
+    }
     const span = max - min;
     // Retain the default six significant digits, adding precision for narrow
     // ranges far from zero so the two endpoints remain distinguishable.
@@ -163,6 +182,7 @@ if (typeof document !== 'undefined') (() => {
   }
 
   function draw() {
+    tickWarnings.clear()
     const selected = traces.filter((_, index) => checks[index].checked);
     if (showGT.checked) selected.push(gtTrace);
     svg.replaceChildren();
@@ -255,7 +275,7 @@ if (typeof document !== 'undefined') (() => {
             const [x, y] = project(mark);
             return [x + 4, y + 14];
           };
-          for (const tick of ticks(...bounds[axis], tickPosition, 10, 'start')) {
+          for (const tick of ticks(...bounds[axis], tickPosition, 10, 'start', axis)) {
             const {value} = tick;
             const mark = base.slice(); mark[axis] = value;
             const xy = project(mark);
@@ -275,13 +295,13 @@ if (typeof document !== 'undefined') (() => {
         visibleBounds[0] = xRange; visibleBounds[vertical] = yRange;
         const xTickPosition = value => [origin[0] + (value - center[0]) * scale, frameBottom + 22];
         const yTickPosition = value => [frameLeft - 10, origin[1] - (value - center[vertical]) * scale + 4];
-        for (const tick of ticks(...xRange, xTickPosition)) {
+        for (const tick of ticks(...xRange, xTickPosition, 13, 'middle', 0)) {
           const {value} = tick;
           const [x] = xTickPosition(value);
           line([x, frameTop], [x, frameBottom], {}, plot);
           text(tick.x, tick.y, tick.label, {'text-anchor': 'middle', 'data-tick-plane': plane, 'data-tick-axis': 'X'});
         }
-        for (const tick of ticks(...yRange, yTickPosition, 13, 'end')) {
+        for (const tick of ticks(...yRange, yTickPosition, 13, 'end', vertical)) {
           const {value} = tick;
           const y = origin[1] - (value - center[vertical]) * scale;
           line([frameLeft, y], [frameRight, y], {}, plot);
@@ -324,6 +344,9 @@ if (typeof document !== 'undefined') (() => {
       for (const label of lines) { text(left + 40, yy, label); yy += 22; }
     }
     status.textContent = `${selected.length - (showGT.checked ? 1 : 0)}試行${showGT.checked ? '＋GT' : ''}．位置合わせ：${trajectories.alignment}．共通有効時刻の軌跡を各最大${trajectories.max_points}点で表示．欠測区間は接続しない．`;
+    if (tickWarnings.size) {
+      status.textContent += ` ${[...tickWarnings].join('・')}軸：指定間隔では目盛を表示できないため自動設定を使用．`;
+    }
   }
   function syncGroups() {
     for (const {checkbox, indices} of groupChecks) {
@@ -382,12 +405,30 @@ if (typeof document !== 'undefined') (() => {
       }
       candidate.push(values);
     }
-    axisLimits = candidate; zoom = 1; pan = [0, 0]; draw();
+    const steps = stepInputs.map(input =>
+      input.value === '' && !input.validity.badInput
+        ? null : input.valueAsNumber);
+    if (steps.some(step => step !== null && (!Number.isFinite(step) || step <= 0))) {
+      rangeError.textContent = '目盛間隔には有限の正数を指定してください．';
+      return;
+    }
+    axisSteps = steps;
+    axisLimits = candidate;
+    zoom = 1;
+    pan = [0, 0];
+    draw();
   });
   document.getElementById('trajectory-auto-range').addEventListener('click', () => {
     axisLimits = [null, null, null];
-    rangeInputs.flat().forEach(input => { input.value = ''; input.removeAttribute('aria-invalid'); });
-    rangeError.textContent = ''; zoom = 1; pan = [0, 0]; draw();
+    axisSteps = [null, null, null];
+    [...rangeInputs.flat(), ...stepInputs].forEach(input => {
+      input.value = '';
+      input.removeAttribute('aria-invalid');
+    });
+    rangeError.textContent = '';
+    zoom = 1;
+    pan = [0, 0];
+    draw();
   });
   function changeZoom(factor) { zoom = Math.max(0.2, Math.min(20, zoom * factor)); draw(); }
   view.addEventListener('change', reset);
